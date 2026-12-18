@@ -33,9 +33,10 @@ trap 'rm -rf "$TMP"' EXIT
 
 # Runs a Maude script whose last command emits modules between the markers
 # written by #emit (generator/code-manipulation.maude) and writes them to
-# the file given as second argument.
+# the file given as second argument.  The output must contain a module,
+# unless the third argument is "errors".
 run_step () {
-  local script="$1" output="$2"
+  local script="$1" output="$2" kind="${3:-module}"
   "$MAUDE" -no-banner -no-advise -no-ansi-color -no-tecla -no-wrap "$script" \
     < /dev/null > "$TMP/raw" 2> "$TMP/err"
   if [ -s "$TMP/err" ] || grep -q -e '^Warning' -e '^Error' "$TMP/raw"; then
@@ -44,7 +45,7 @@ run_step () {
     exit 1
   fi
   sed -n '/^@@@ BEGIN$/,/^@@@ END$/p' "$TMP/raw" | sed -e '1d' -e '$d' > "$output"
-  if ! grep -q '^endm' "$output"; then
+  if ! grep -q '^@@@ END$' "$TMP/raw" || { [ "$kind" = module ] && ! grep -q '^endm' "$output"; }; then
     echo "error: no module produced by $script" >&2
     cat "$TMP/raw" >&2
     exit 1
@@ -70,6 +71,17 @@ load $IN/rew-rules.maude
 load $GEN/framework.maude
 LOADS
 }
+
+echo "0/2 checking the input format"
+{ loads "$IN/system.maude"
+  echo "erew #emit(#input-errors) ."
+  echo "quit"; } > "$TMP/check.maude"
+run_step "$TMP/check.maude" "$TMP/check.out" errors
+if [ -s "$TMP/check.out" ]; then
+  echo "error: the input semantics does not respect docs/input-format.md:" >&2
+  cat "$TMP/check.out" >&2
+  exit 1
+fi
 
 echo "1/2 reversible syntax (module SYSTEM)"
 { loads "$IN/system.maude"

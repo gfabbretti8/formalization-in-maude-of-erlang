@@ -1,0 +1,149 @@
+***(
+    VALIDATE.MAUDE
+
+    Checks that the input semantics respects the format required by the
+    generator (docs/input-format.md).  #input-errors is the list of the
+    violations found, one per line, or "" if there is none.  generate.sh
+    stops if it is not empty: otherwise the generator would silently
+    produce wrong rules.
+
+    Checked:
+      * SYSTEM declares the sort Sys, and Entity < Sys;
+      * every rule of TRANSITIONS has a label;
+      * on both sides of every rule, the terms that are not built with
+        the operators of SYSTEM (the entities) have sort Entity: e.g. a
+        variable of sort Sys is not allowed, since the generator would
+        give it a single key;
+      * no rule uses a variable L, L', L'', ... of sort NatList: these
+        names are taken by the generated keys.
+***)
+
+fmod VALIDATE is
+  protecting META-LEVEL .
+  protecting HELPER .
+  protecting PRINT-MODULE .
+
+  var M : Module .
+  vars MK MK' : [Module] .
+  var H : Header .
+  var IL : ImportList .
+  var SS : SortSet .
+  var SSDS : SubsortDeclSet .
+  var OPDS : OpDeclSet .
+  var MAS : MembAxSet .
+  var EQS : EquationSet .
+  var RL : Rule .
+  var RLS : RuleSet .
+  vars T T' : Term .
+  var TL : TermList .
+  var NETL : NeTermList .
+  var ATS : AttrSet .
+  var COND : Condition .
+  var C : Constant .
+  var V : Variable .
+  vars Q Q' NAME : Qid .
+  var SIDE : String .
+  var S : Sort .
+  var STR : String .
+
+  op #input-errors : -> String .
+  eq #input-errors
+    = #system-errors(upModule('SYSTEM, false))
+      + #rules-errors(upModule('TRANSITIONS, false), upModule('TRANSITIONS, false)) .
+
+  *** ---------------------------------------------------------------
+  op #system-errors : Module -> String .
+  eq #system-errors(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm)
+    = if 'Sys in SS
+      then (if sortLeq(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm, 'Entity, 'Sys)
+            then "" else "SYSTEM: Entity must be a subsort of Sys\n" fi)
+      else "SYSTEM: the module must declare the sort Sys\n" fi .
+  eq #system-errors(MK) = "SYSTEM: module not found or not a system module\n" [owise] .
+
+  op _in_ : Sort SortSet -> Bool .
+  eq S in (S ; SS) = true .
+  eq S in SS = false [owise] .
+
+  *** ---------------------------------------------------------------
+  *** the first module is TRANSITIONS, used to compute sorts and print
+  op #rules-errors : Module Module -> String .
+  eq #rules-errors(M, mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm) = #rls-errors(M, RLS) .
+  eq #rules-errors(MK, MK') = "TRANSITIONS: module not found or not a system module\n" [owise] .
+
+  op #rls-errors : Module RuleSet -> String .
+  eq #rls-errors(M, none) = "" .
+  eq #rls-errors(M, RL RLS) = #rl-errors(M, RL) + #rls-errors(M, RLS) .
+
+  op #rl-errors : Module Rule -> String .
+  eq #rl-errors(M, rl T => T' [ATS] .)
+    = #label-errors(M, T, ATS)
+      + #side-errors(M, #rule-name(M, T, ATS), "left", T)
+      + #side-errors(M, #rule-name(M, T, ATS), "right", T')
+      + #key-var-errors(#rule-name(M, T, ATS), (T, T')) .
+  eq #rl-errors(M, crl T => T' if COND [ATS] .)
+    = #label-errors(M, T, ATS)
+      + #side-errors(M, #rule-name(M, T, ATS), "left", T)
+      + #side-errors(M, #rule-name(M, T, ATS), "right", T')
+      + #key-var-errors(#rule-name(M, T, ATS), (T, T', #cond-terms(COND))) .
+
+  op #label : AttrSet -> Qid .   *** 'nil if there is no label
+  eq #label(label(NAME) ATS) = NAME .
+  eq #label(ATS) = 'nil [owise] .
+
+  op #rule-name : Module Term AttrSet -> String .
+  eq #rule-name(M, T, ATS)
+    = if #label(ATS) == 'nil then "the rule with left-hand side " + #term(M, T)
+      else "rule " + string(#label(ATS)) fi .
+
+  op #label-errors : Module Term AttrSet -> String .
+  eq #label-errors(M, T, ATS)
+    = if #label(ATS) == 'nil
+      then "TRANSITIONS: rule without label, with left-hand side " + #term(M, T) + "\n"
+      else "" fi .
+
+  *** entities are the maximal subterms not built by SYSTEM operators
+  op #side-errors : Module String String Term -> String .
+  ceq #side-errors(M, STR, SIDE, Q'[NETL]) = #sides-errors(M, STR, SIDE, NETL)
+    if #declared-in(upModule('SYSTEM, false), Q') .
+  ceq #side-errors(M, STR, SIDE, C) = ""
+    if #declared-in(upModule('SYSTEM, false), getName(C)) .
+  eq #side-errors(M, STR, SIDE, T)
+    = if sortLeq(M, leastSort(M, T), 'Entity) then ""
+      else "TRANSITIONS: in " + STR + ", the " + SIDE + "-hand side contains "
+           + #term(M, T) + " of sort " + string(leastSort(M, T))
+           + ", which is neither an Entity nor built with the operators of SYSTEM\n" fi [owise] .
+
+  op #sides-errors : Module String String TermList -> String .
+  eq #sides-errors(M, STR, SIDE, empty) = "" .
+  eq #sides-errors(M, STR, SIDE, (T, TL))
+    = #side-errors(M, STR, SIDE, T) + #sides-errors(M, STR, SIDE, TL) .
+
+  *** ---------------------------------------------------------------
+  op #cond-terms : Condition -> TermList .
+  eq #cond-terms(nil) = empty .
+  eq #cond-terms(T = T' /\ COND) = (T, T', #cond-terms(COND)) .
+  eq #cond-terms(T := T' /\ COND) = (T, T', #cond-terms(COND)) .
+  eq #cond-terms(T => T' /\ COND) = (T, T', #cond-terms(COND)) .
+  eq #cond-terms(T : S /\ COND) = (T, #cond-terms(COND)) .
+
+  op #key-var-errors : String TermList -> String .
+  eq #key-var-errors(STR, TL)
+    = if #has-key-var(TL)
+      then "TRANSITIONS: " + STR + " uses a variable L, L', ... of sort NatList; "
+           + "these names are reserved for the generated keys\n"
+      else "" fi .
+
+  op #has-key-var : TermList -> Bool .
+  eq #has-key-var(empty) = false .
+  eq #has-key-var((V, TL))
+    = (getType(V) == 'NatList and substr(string(getName(V)), 0, 1) == "L"
+       and #primes(substr(string(getName(V)), 1, length(string(getName(V))))))
+      or #has-key-var(TL) .
+  eq #has-key-var((C, TL)) = #has-key-var(TL) .
+  eq #has-key-var((Q[NETL], TL)) = #has-key-var(NETL) or #has-key-var(TL) .
+
+  *** the name, after its first character L, is made of primes only
+  op #primes : String -> Bool .
+  eq #primes("") = true .
+  eq #primes(STR) = substr(STR, 0, 1) == "'" and #primes(substr(STR, 1, length(STR))) [owise] .
+endfm

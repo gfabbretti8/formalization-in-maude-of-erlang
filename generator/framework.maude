@@ -12,4 +12,5 @@ load print-module.maude .
 load syntax-transform.maude .
 load produce-fwd-sem.maude .
 load produce-bwd-sem.maude .
+load validate.maude .
 load code-manipulation.maude .

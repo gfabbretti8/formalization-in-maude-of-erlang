@@ -1,0 +1,7 @@
+mod SYSTEM is
+  protecting SEM_ENTITY .
+  sort Sys .
+  subsort Entity < Sys .
+  op none : -> Sys [ctor] .
+  op _|_ : Sys Sys -> Sys [ctor assoc comm id: none] .
+endm

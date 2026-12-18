@@ -97,6 +97,18 @@ Contains the rules of the semantics.  Every rule must
 * not use variables called `L`, `L'`, `L''`, ... of sort `NatList`: these
   names are used for the generated keys.
 
+`generate.sh` checks these requirements (`generator/validate.maude`) and
+stops with a list of the violations, e.g.
+
+```
+TRANSITIONS: in rule absorb, the left-hand side contains S:Sys of sort Sys,
+which is neither an Entity nor built with the operators of SYSTEM
+TRANSITIONS: rule without label, with left-hand side token(0) | token(0)
+```
+
+(`tests/generator/bad-input` is a semantics that violates them all).  The
+absence of entities nested inside other entities is not checked.
+
 Conditions (including matching conditions `P := T` and rewrite conditions)
 are allowed and copied to the forward rules.
 

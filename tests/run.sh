@@ -9,6 +9,7 @@
 #   tests/unit/*.maude        reductions in the Erlang semantics
 #   tests/forward/*.cmds      loop commands for the semantics in erlang/
 #   tests/reversible/*.cmds   loop commands for the semantics in reversible-erlang/
+#   tests/generator/*/        semantics that the generator must reject
 # Each test is run with Maude and its output compared with the file of the
 # same name with extension .expected.  Moreover the generator is run and
 # its output compared with the files committed in reversible-erlang/.
@@ -78,6 +79,16 @@ if [ $UPDATE -eq 0 ]; then
     cat "$TMP/gen.log" "$TMP/gen.diff" | head -40 | sed 's/^/    /'
   fi
 fi
+
+# The generator must reject input that violates docs/input-format.md.
+for t in "$ROOT"/tests/generator/*/; do
+  name="generator/$(basename "$t")"
+  out="$TMP/$(basename "$t").out"
+  if MAUDE="$MAUDE" "$ROOT/generator/generate.sh" "$t" "$TMP/gen-$(basename "$t")" > /dev/null 2> "$out"; then
+    echo "generate.sh accepted the input" >> "$out"
+  fi
+  check "$name" "$out" "${t%/}.expected"
+done
 
 if [ $UPDATE -eq 0 ]; then
   echo
