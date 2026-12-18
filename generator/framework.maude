@@ -1,11 +1,14 @@
 ***(
     FRAMEWORK.MAUDE
 
-    Loads the modules of the generator (the meta-level transformations).
-    Used by the scripts in steps/, see generate.sh.
+    Loads the modules of the generator (meta-level transformations and the
+    module printer), see generate.sh.  The input semantics must be loaded
+    before.
 ***)
 
+load file.maude .
 load helper.maude .
+load print-module.maude .
 load syntax-transform.maude .
 load produce-fwd-sem.maude .
 load produce-bwd-sem.maude .

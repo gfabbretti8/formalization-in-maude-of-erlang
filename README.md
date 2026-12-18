@@ -20,9 +20,8 @@ Reversible Semantics for Erlang in Maude* (ICFEM 2022), whose sources are in
 
 ## Requirements
 
-[Maude 3.5](https://github.com/maude-lang/Maude/releases) (the generator also
-uses Full Maude 3.1, which is included in `generator/`).  Maude must find its
-prelude: either run the `maude` executable from the directory where it was
+[Maude 3.5](https://github.com/maude-lang/Maude/releases), nothing else: the
+generator runs in core Maude.  Maude must find its prelude (and `file.maude`): either run the `maude` executable from the directory where it was
 unpacked, or set `MAUDE_LIB` to that directory.
 
 
@@ -54,8 +53,9 @@ generator/              derivation of the reversible semantics
   syntax-transform.maude  adds keys, memories and placeholders to SYSTEM
   produce-fwd-sem.maude   forward reversible rules (label fwd)
   produce-bwd-sem.maude   backward rules (label bwd)
-  helper.maude, code-manipulation*.maude
-                          meta-level utilities
+  code-manipulation.maude entry points of the transformation
+  print-module.maude      prints a meta-module as Maude source
+  helper.maude            meta-level utilities
   runtime/keys.maude      keys and placeholders (used by the generated code)
   runtime/rollback.maude  causal-consistent rollback (semantics independent)
 

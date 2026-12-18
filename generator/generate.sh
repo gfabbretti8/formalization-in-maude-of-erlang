@@ -31,8 +31,9 @@ MAUDE="${MAUDE:-maude}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# Runs a Full Maude script that prints one module, and writes the module
-# (without Maude's banner and goodbye) to the file given as second argument.
+# Runs a Maude script whose last command emits modules between the markers
+# written by #emit (generator/code-manipulation.maude) and writes them to
+# the file given as second argument.
 run_step () {
   local script="$1" output="$2"
   "$MAUDE" -no-banner -no-advise -no-ansi-color -no-tecla -no-wrap "$script" \
@@ -42,7 +43,7 @@ run_step () {
     cat "$TMP/err" "$TMP/raw" >&2
     exit 1
   fi
-  sed -e '/^Bye\.$/d' -e '/^[[:space:]]*$/d' "$TMP/raw" > "$output"
+  sed -n '/^@@@ BEGIN$/,/^@@@ END$/p' "$TMP/raw" | sed -e '1d' -e '$d' > "$output"
   if ! grep -q '^endm' "$output"; then
     echo "error: no module produced by $script" >&2
     cat "$TMP/raw" >&2
@@ -59,54 +60,31 @@ header () {
 HEADER
 }
 
-# Loads the input semantics with the given SYSTEM module.  Modules are
-# never redefined (Full Maude does not cope with that).
-semantics_loads () {
+# Loads the input semantics with the given SYSTEM module, then the generator.
+loads () {
   cat <<LOADS
 load $IN/base.maude
 load $GEN/runtime/keys.maude
 load $1
 load $IN/rew-rules.maude
-LOADS
-}
-
-full_maude_loads () {
-  cat <<LOADS
 load $GEN/framework.maude
-load $GEN/full-maude31.maude
-load $GEN/code-manipulation-mod-expr.maude
-set show advisories off .
-set print attribute off .
 LOADS
 }
 
-echo "1/3 reversible syntax (module SYSTEM)"
-{ semantics_loads "$IN/system.maude"; full_maude_loads
-  echo "(show module CODE-MANIPULATION[SYSTEM, '] .)"
+echo "1/2 reversible syntax (module SYSTEM)"
+{ loads "$IN/system.maude"
+  echo "erew #emit(#print-module(#reversible-system)) ."
   echo "quit"; } > "$TMP/system.maude"
 run_step "$TMP/system.maude" "$TMP/system.out"
 { header "The system level of the syntax, extended with keys and memories."
   cat "$TMP/system.out"; } > "$OUT/generated-system.maude"
 
-echo "2/3 forward rules (module FWDTRANSITIONS)"
-{ semantics_loads "$OUT/generated-system.maude"
-  full_maude_loads
-  echo "(show module CODE-MANIPULATION[TRANSITIONS, 'FWD] .)"
-  echo "quit"; } > "$TMP/fwd.maude"
-run_step "$TMP/fwd.maude" "$TMP/fwd.out"
-
-echo "3/3 backward rules (module BWDTRANSITIONS)"
-cp "$TMP/fwd.out" "$TMP/fwd-module.maude"
-{ semantics_loads "$OUT/generated-system.maude"
-  echo "load $TMP/fwd-module.maude"
-  full_maude_loads
-  echo "(show module CODE-MANIPULATION[FWDTRANSITIONS, 'BWD] .)"
-  echo "quit"; } > "$TMP/bwd.maude"
-run_step "$TMP/bwd.maude" "$TMP/bwd.out"
-
+echo "2/2 forward and backward rules (modules FWDTRANSITIONS, BWDTRANSITIONS)"
+{ loads "$OUT/generated-system.maude"
+  echo 'erew #emit(#print-module(#fwd-transitions) + "\n" + #print-module(#bwd-transitions)) .'
+  echo "quit"; } > "$TMP/rules.maude"
+run_step "$TMP/rules.maude" "$TMP/rules.out"
 { header "Forward (label fwd) and backward (label bwd) rules of the reversible semantics."
-  cat "$TMP/fwd.out"
-  echo
-  cat "$TMP/bwd.out"; } > "$OUT/generated-rules.maude"
+  cat "$TMP/rules.out"; } > "$OUT/generated-rules.maude"
 
 echo "done: $OUT/generated-system.maude $OUT/generated-rules.maude"

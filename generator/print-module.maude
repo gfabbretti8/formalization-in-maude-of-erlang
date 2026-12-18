@@ -1,0 +1,213 @@
+***(
+    PRINT-MODULE.MAUDE
+
+    #print-module(M) is the text of the system module M (a meta-module,
+    sort SModule) in Maude syntax, ready to be loaded.  It replaces Full
+    Maude's  (show module ... .)  so that the generator runs in core Maude.
+
+    Terms are printed with metaPrettyPrint in M itself, so M must be a
+    module that Maude can flatten: the modules that it imports must be in
+    the database.  Variables are printed with their sort (X:Sort), hence no
+    variable declarations are needed.
+
+    Only what the generator produces and receives is supported: imports of
+    named modules, sorts, subsorts, operator declarations, (conditional)
+    equations, memberships and rules.
+***)
+
+fmod PRINT-MODULE is
+  protecting META-LEVEL .
+  protecting CONVERSION .
+
+  var M : Module .
+  var H : Header .
+  var IL : ImportList .
+  var I : Import .
+  vars SS SS' : SortSet .
+  var S : Sort .
+  var SSDS : SubsortDeclSet .
+  vars S1 S2 : Sort .
+  var OPDS : OpDeclSet .
+  var OPD : OpDecl .
+  var MAS : MembAxSet .
+  var MA : MembAx .
+  var EQS : EquationSet .
+  var EQ : Equation .
+  var RLS : RuleSet .
+  var RL : Rule .
+  var STDS : StratDeclSet .
+  var STDFS : StratDefSet .
+  vars T T' : Term .
+  vars TYS : TypeList .
+  var TY : Type .
+  var ATS : AttrSet .
+  var AT : Attr .
+  var COND : Condition .
+  var C : Condition .
+  vars Q Q' Q'' : Qid .
+  var QL : QidList .
+  var NL : NatList .
+  var N : Nat .
+  var STR : String .
+  var ME : ModuleExpression .
+
+  *** ------------------------------------------------------------------
+  *** QidLists as text
+  *** ------------------------------------------------------------------
+
+  *** Tokens joined by spaces, except after an opening bracket, before a
+  *** closing bracket or a comma, and between a name and the parenthesis
+  *** of its arguments.  Maude reads brackets and commas as separate
+  *** tokens anyway.  metaPrettyPrint escapes them with a backquote, which
+  *** is removed.
+  op #text : QidList -> String .
+  eq #text(nil) = "" .
+  eq #text(Q) = #token(Q) .
+  eq #text(Q Q' QL) = #token(Q) + #sep(Q, Q') + #text(Q' QL) .
+
+  op #token : Qid -> String .
+  eq #token(Q) = if #special(Q) then substr(string(Q), 1, 1) else string(Q) fi .
+
+  op #special : Qid -> Bool .
+  eq #special(Q) = #opening(Q) or #closing(Q) or Q == '`, .
+
+  op #sep : Qid Qid -> String .
+  eq #sep(Q, Q')
+    = if #opening(Q) or #closing(Q') or Q' == '`,
+         or (Q' == '`( and #name-end(substr(string(Q), sd(length(string(Q)), 1), 1)))
+      then "" else " " fi .
+
+  ops #opening #closing : Qid -> Bool .
+  eq #opening(Q) = Q == '`( or Q == '`[ or Q == '`{ .
+  eq #closing(Q) = Q == '`) or Q == '`] or Q == '`} .
+
+  *** last character of a name followed directly by its arguments
+  op #name-end : String -> Bool .
+  eq #name-end(STR) = find("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'#", STR, 0) :: Nat .
+
+  op #term : Module Term -> String .
+  eq #term(M, T) = #text(metaPrettyPrint(M, none, T, mixfix flat number rat)) .
+
+  op #names : QidList -> String .
+  eq #names(nil) = "" .
+  eq #names(Q) = string(Q) .
+  eq #names(Q Q' QL) = string(Q) + " " + #names(Q' QL) .
+
+  op #nats : NatList -> String .
+  eq #nats(N) = string(N, 10) .
+  eq #nats(N NL) = string(N, 10) + " " + #nats(NL) [owise] .
+
+  *** ------------------------------------------------------------------
+  *** modules
+  *** ------------------------------------------------------------------
+
+  op #print-module : Module -> String .
+  eq #print-module(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm)
+    = "mod " + string(H) + " is\n"
+      + #imports(IL)
+      + #sorts(SS)
+      + #subsorts(SSDS)
+      + #ops(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm, OPDS)
+      + #mbs(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm, MAS)
+      + #eqs(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm, EQS)
+      + #rls(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm, RLS)
+      + "endm\n" .
+
+  op #imports : ImportList -> String .
+  eq #imports(nil) = "" .
+  eq #imports(protecting Q . IL) = "  protecting " + string(Q) + " .\n" + #imports(IL) .
+  eq #imports(extending Q . IL) = "  extending " + string(Q) + " .\n" + #imports(IL) .
+  eq #imports(including Q . IL) = "  including " + string(Q) + " .\n" + #imports(IL) .
+
+  op #sorts : SortSet -> String .
+  eq #sorts(none) = "" .
+  eq #sorts(SS) = "  sorts " + #sort-names(SS) + " .\n" [owise] .
+
+  op #sort-names : SortSet -> String .
+  eq #sort-names(S) = string(S) .
+  eq #sort-names(S ; SS) = string(S) + " " + #sort-names(SS) [owise] .
+
+  op #subsorts : SubsortDeclSet -> String .
+  eq #subsorts(none) = "" .
+  eq #subsorts(subsort S1 < S2 . SSDS)
+    = "  subsort " + string(S1) + " < " + string(S2) + " .\n" + #subsorts(SSDS) .
+
+  op #ops : Module OpDeclSet -> String .
+  eq #ops(M, none) = "" .
+  eq #ops(M, op Q : TYS -> TY [ATS] . OPDS)
+    = "  op " + string(Q) + " :" + #types(TYS) + " -> " + string(TY)
+      + #attrs(M, ATS) + " .\n" + #ops(M, OPDS) .
+
+  op #types : TypeList -> String .
+  eq #types(nil) = "" .
+  eq #types(TY TYS) = " " + string(TY) + #types(TYS) .
+
+  op #mbs : Module MembAxSet -> String .
+  eq #mbs(M, none) = "" .
+  eq #mbs(M, mb T : S [ATS] . MAS)
+    = "  mb " + #term(M, T) + " : " + string(S) + #attrs(M, ATS) + " .\n" + #mbs(M, MAS) .
+  eq #mbs(M, cmb T : S if COND [ATS] . MAS)
+    = "  cmb " + #term(M, T) + " : " + string(S) + "\n    if " + #cond(M, COND)
+      + #attrs(M, ATS) + " .\n" + #mbs(M, MAS) .
+
+  op #eqs : Module EquationSet -> String .
+  eq #eqs(M, none) = "" .
+  eq #eqs(M, eq T = T' [ATS] . EQS)
+    = "  eq " + #term(M, T) + "\n    = " + #term(M, T') + #attrs(M, ATS) + " .\n" + #eqs(M, EQS) .
+  eq #eqs(M, ceq T = T' if COND [ATS] . EQS)
+    = "  ceq " + #term(M, T) + "\n    = " + #term(M, T') + "\n    if " + #cond(M, COND)
+      + #attrs(M, ATS) + " .\n" + #eqs(M, EQS) .
+
+  op #rls : Module RuleSet -> String .
+  eq #rls(M, none) = "" .
+  eq #rls(M, rl T => T' [ATS] . RLS)
+    = "  rl " + #term(M, T) + "\n    => " + #term(M, T') + #attrs(M, ATS) + " .\n" + #rls(M, RLS) .
+  eq #rls(M, crl T => T' if COND [ATS] . RLS)
+    = "  crl " + #term(M, T) + "\n    => " + #term(M, T') + "\n    if " + #cond(M, COND)
+      + #attrs(M, ATS) + " .\n" + #rls(M, RLS) .
+
+  op #cond : Module Condition -> String .
+  eq #cond(M, nil) = "" .
+  eq #cond(M, T = T') = #term(M, T) + " = " + #term(M, T') .
+  eq #cond(M, T : S) = #term(M, T) + " : " + string(S) .
+  eq #cond(M, T := T') = #term(M, T) + " := " + #term(M, T') .
+  eq #cond(M, T => T') = #term(M, T) + " => " + #term(M, T') .
+  ceq #cond(M, C /\ COND) = #cond(M, C) + "\n       /\\ " + #cond(M, COND)
+    if C =/= nil /\ COND =/= nil .
+
+  *** ------------------------------------------------------------------
+  *** attributes
+  *** ------------------------------------------------------------------
+
+  op #attrs : Module AttrSet -> String .
+  eq #attrs(M, none) = "" .
+  eq #attrs(M, ATS) = " [" + #attr-list(M, ATS) + "]" [owise] .
+
+  op #attr-list : Module AttrSet -> String .
+  eq #attr-list(M, AT) = #attr(M, AT) .
+  eq #attr-list(M, AT ATS) = #attr(M, AT) + " " + #attr-list(M, ATS) [owise] .
+
+  op #attr : Module Attr -> String .
+  eq #attr(M, assoc) = "assoc" .
+  eq #attr(M, comm) = "comm" .
+  eq #attr(M, idem) = "idem" .
+  eq #attr(M, iter) = "iter" .
+  eq #attr(M, memo) = "memo" .
+  eq #attr(M, ctor) = "ctor" .
+  eq #attr(M, config) = "config" .
+  eq #attr(M, object) = "object" .
+  eq #attr(M, msg) = "msg" .
+  eq #attr(M, owise) = "owise" .
+  eq #attr(M, nonexec) = "nonexec" .
+  eq #attr(M, variant) = "variant" .
+  eq #attr(M, id(T)) = "id: " + #term(M, T) .
+  eq #attr(M, left-id(T)) = "left id: " + #term(M, T) .
+  eq #attr(M, right-id(T)) = "right id: " + #term(M, T) .
+  eq #attr(M, prec(N)) = "prec " + string(N, 10) .
+  eq #attr(M, frozen(NL)) = "frozen(" + #nats(NL) + ")" .
+  eq #attr(M, strat(NL)) = "strat(" + #nats(NL) + ")" .
+  eq #attr(M, gather(QL)) = "gather(" + #names(QL) + ")" .
+  eq #attr(M, format(QL)) = "format(" + #names(QL) + ")" .
+  eq #attr(M, label(Q)) = "label " + string(Q) .
+  eq #attr(M, metadata(STR)) = "metadata \"" + STR + "\"" .
+endfm

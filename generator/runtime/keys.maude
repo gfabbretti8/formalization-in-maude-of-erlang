@@ -21,7 +21,7 @@
 
 mod SEM_ENTITY_WITH_KEY is
   protecting SEM_ENTITY .
-  protecting META-LEVEL .  *** for NatList; Full Maude cannot import NAT-LIST directly
+  protecting META-LEVEL .  *** for NatList (and the meta-level functions of the rollback)
 
   sorts Key EntityWithKey .
   op key_ : NatList -> Key [ctor prec 10] .
