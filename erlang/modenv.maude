@@ -1,0 +1,48 @@
+***(
+    MODENV.MAUDE
+
+    The module environment: the set of functions known to a process.
+
+    The function definitions of the loaded program (a FunDefSeq) are
+    converted into a set of entries
+        f ==> body             for a function without parameters
+        f[X1, ..., Xn] ==> body  for a function with parameters X1 ... Xn
+    which is stored in the  mod-env:  attribute of each process.
+    Functions are identified by their name only (no arity overloading).
+***)
+
+fmod SEM_MODENV is
+  protecting SYNTAX .
+
+  sorts ModEnvMap ModEnv .
+  subsort ModEnvMap < ModEnv .
+
+  op _==>_ : FunName NeExpSeq -> ModEnvMap [ctor prec 70] .
+  op _[_]==>_ : FunName Args NeExpSeq -> ModEnvMap [ctor prec 70] .
+  op #empty-modenv : -> ModEnv [ctor] .
+  op _,_ : ModEnv ModEnv -> ModEnv [ctor assoc comm prec 71 id: #empty-modenv] .
+
+  var FUNBODY : NeExpSeq .
+  var FDEF : FunDef .
+  var FDLIST : FunDefSeq .
+  var FNAME : Atom .
+  var ME : ModEnv .
+  var ARGS : Args .
+
+  *** builds the module environment of a program
+  op #extract-functions : FunDefSeq -> ModEnv .
+  eq #extract-functions(FDEF FDLIST) = #extract-functions(FDEF), #extract-functions(FDLIST) .
+  eq #extract-functions(FNAME () -> FUNBODY .) = FNAME ==> FUNBODY .
+  eq #extract-functions(FNAME (ARGS) -> FUNBODY .) = FNAME[ARGS] ==> FUNBODY .
+
+  *** the body of a function; the operators are partial (~>): if the
+  *** function does not exist the term does not reduce to a NeExpSeq
+  op #get-function : Atom ModEnv ~> NeExpSeq .
+  eq #get-function(FNAME, (FNAME ==> FUNBODY, ME)) = FUNBODY .
+  eq #get-function(FNAME, (FNAME[ARGS] ==> FUNBODY, ME)) = FUNBODY .
+
+  *** the formal parameters of a function (#empty if it has none)
+  op #get-formal-args : Atom ModEnv ~> NeExpSeq .
+  eq #get-formal-args(FNAME, (FNAME ==> FUNBODY, ME)) = #empty .
+  eq #get-formal-args(FNAME, (FNAME[ARGS] ==> FUNBODY, ME)) = ARGS .
+endfm

@@ -1,0 +1,14 @@
+
+module loaded:
+< pid(0)| var("LockerPid")= atom("self")(),atom("erlang"): atom("spawn")(atom(
+    "client"),[var("LockerPid")]),atom("erlang"): atom("spawn")(atom("client"),
+    [var("LockerPid")]),atom("locker")()>
+
+< pid(0)| begin receive{atom("rel"),var("Client")}-> atom("locker")()end end >
+< pid(1)| begin var("Locker")!{atom("req"),var("Client")},receive atom("ok")->
+    var("Locker")!{atom("rel"),var("Client")}end,atom("client")(var(
+    "Locker"))end >
+< pid(2)| begin begin eint(0)!{atom("rel"),var("Client")}end,atom("client")(
+    var("Locker"))end >
+
+Bye.

@@ -1,6 +1,0 @@
-mod SEM_ENTITY is
-
-  protecting CONFIGURATION .
-  sort Entity .
-
-endm

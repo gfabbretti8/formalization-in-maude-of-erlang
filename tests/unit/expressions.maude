@@ -1,0 +1,25 @@
+--- Unit tests of the expression-level semantics (normalisation.maude, corebib.maude).
+set show stats off .
+set show timing off .
+--- arithmetic: * binds tighter than -, operators associate to the left
+red in SEM_EQUATIONS : < req-gen, empty, eint(7) - eint(2) * eint(3) > .
+red in SEM_EQUATIONS : < req-gen, empty, eint(7) - eint(2) - eint(3) > .
+red in SEM_EQUATIONS : < req-gen, empty, eint(1) < eint(2) > .
+--- matching a bound variable against its value succeeds, otherwise crashes
+red in SEM_EQUATIONS : < req-gen, (var("X") |-> eint(5)), var("X") = eint(5) > .
+red in SEM_EQUATIONS : < req-gen, (var("X") |-> eint(5)), var("X") = eint(6) > .
+red in SEM_EQUATIONS : < req-gen, empty, {var("A"), var("B")} = {eint(5), eint(2)} > .
+--- bindings made while evaluating a tuple or a send are kept
+red in SEM_EQUATIONS : < req-gen, empty, {var("X") = eint(5), eint(2)} > .
+red in SEM_EQUATIONS : < req-gen, empty, (var("X") = eint(5)) ! eint(2) > .
+red in SEM_EQUATIONS : < req-gen, empty, eint(3) ! atom("hello") > .
+--- unbound variables and failing case make the process crash
+red in SEM_EQUATIONS : < req-gen, empty, var("Y") > .
+red in SEM_EQUATIONS : < req-gen, empty, case eint(3) of eint(1) -> atom("a") end > .
+--- a function body is evaluated in a fresh environment
+red in SEM_EQUATIONS : < funcall(atom("f") ==> eint(1)), (var("X") |-> eint(5)), atom("f")() > .
+--- calling an unknown function is not a step
+red in SEM_EQUATIONS : < funcall(atom("f") ==> eint(1)), empty, atom("g")() > .
+--- parsing of arithmetic and calls
+parse in SYNTAX : var("X") - atom("f")(var("Y")) .
+parse in SYNTAX : eint(1) - eint(2) - eint(3) + eint(4) * eint(5) < eint(6) .

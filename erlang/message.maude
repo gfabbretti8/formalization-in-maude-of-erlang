@@ -1,0 +1,24 @@
+***(
+    MESSAGE.MAUDE
+
+    A message in transit, i.e. sent but not yet received:
+        < sender: P, receiver: Q, payload: V >
+    Messages are entities of the system, so they are tagged with keys in
+    the reversible semantics as well.
+***)
+
+mod SEM_MESSAGE is
+  protecting SEM_PID .
+  protecting SEM_ENTITY .
+  protecting SYNTAX .
+  including CONFIGURATION .
+
+  sort Message .
+  subsort Message < Entity .
+
+  op <_> : AttributeSet -> Message [ctor] .
+
+  op sender:_ : Pid -> Attribute [ctor gather (&)] .
+  op receiver:_ : Pid -> Attribute [ctor gather (&)] .
+  op payload:_ : GroundValues -> Attribute [ctor gather (&)] .
+endm

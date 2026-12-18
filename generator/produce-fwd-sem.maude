@@ -1,0 +1,149 @@
+***(
+    PRODUCE-FWD-SEM.MAUDE
+
+    Generation of the forward rules of the reversible semantics.
+
+    Every rule of module TRANSITIONS, of the form
+
+        crl [name] : E1 || ... || En  =>  T[F1, ..., Fm]  if COND .
+
+    (E1 ... En entities, T a context made of system-level operators) is
+    transformed, following schema F-Scm-Act of Lanese and Medic (2020), into
+
+        crl [fwd] : E1 * key L1 || ... || En * key Ln
+                 => T[F1 * key(1 L1), ..., Fm * key(m L1)]
+                    || [ 'name x L1 ; E1 * key L1 || ... || En * key Ln ;
+                         T[@: key(1 L1), ..., @: key(m L1)] ]
+                 if COND .
+
+    i.e. every consumed entity is matched together with its key, every
+    produced entity is tagged with a fresh key, and a memory linking the
+    consumed entities and the produced ones is added to the system.
+
+    Fresh keys are generated in a distributed way: the i-th produced entity
+    gets the key of the first consumed entity prefixed with i.  Since each
+    key is consumed at most once, these keys are unique.  The numbering i
+    runs over the positions of the right-hand side, so it may have gaps.
+
+    The memory records the name of the original rule and the key L1, which
+    identifies the step (and its memory) uniquely: the rollback uses it to
+    select the backward rule to apply.
+
+    All the forward rules are labelled  fwd .
+***)
+
+fmod RICHTERMS is
+  protecting META-LEVEL .
+
+  *** a term list together with the last key variable generated
+  sort TermWithKey .
+  op _*_ : TermList Qid -> TermWithKey [ctor prec 81] .
+
+  *** right-hand side being built: terms, last position used,
+  *** context with placeholders, key of the first consumed entity
+  sort TermIdPlKeys .
+  op _x_x_x_ : GTermList Nat GTermList Qid -> TermIdPlKeys [ctor prec 81] .
+endfm
+
+view TermWithKey from TRIV to RICHTERMS is
+  sort Elt to TermWithKey .
+endv
+
+view TermIdPlKeys from TRIV to RICHTERMS is
+  sort Elt to TermIdPlKeys .
+endv
+
+fmod PRODUCE-FWD-SEM is
+  protecting RICHTERMS .
+  protecting META-LEVEL .
+  protecting HELPER .
+  including FOLD{TermWithKey} .
+  including FOLD{TermIdPlKeys} .
+
+  vars T T1 T2 RT1 : Term .
+  var C : Constant .
+  vars TERMS TERMS' PL PL1 : TermList .
+  var H : Header .
+  var IL : ImportList .
+  var SS : SortSet .
+  var SSDS : SubsortDeclSet .
+  var OPDS : OpDeclSet .
+  var MAS : MembAxSet .
+  var EQS : EquationSet .
+  var ASET : AttrSet .
+  vars OPNAME KEY KEY' FKEY NAME : Qid .
+  var RL : Rule .
+  var RLS : RuleSet .
+  var RLCOND : Condition .
+  vars ID ID' : Nat .
+
+  op #produce-fwd-sem : Module -> Module .
+  eq #produce-fwd-sem(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm)
+    = mod H is
+        (protecting 'SEM_ENTITY_WITH_KEY .) IL
+        sorts SS .
+        SSDS
+        OPDS
+        MAS
+        EQS
+        #transform-rls(RLS)
+      endm .
+
+  op #transform-rls : RuleSet -> RuleSet .
+  eq #transform-rls(none) = none .
+  eq #transform-rls(RL RLS) = __(#transform-rl(RL), #transform-rls(RLS)) .
+
+  *** The key variable of the first consumed entity is always L:NatList
+  *** -- see #freshKey in helper.maude
+  op #transform-rl : Rule -> Rule .
+  ceq #transform-rl(rl T1 => T2 [label(NAME) ASET] .)
+    = rl RT1 => '_||_[TERMS, #memory(NAME, RT1, PL)] [label('fwd) ASET] .
+    if RT1 * KEY := #transform-rl-left-term(T1, 'nil) /\
+       TERMS x ID x PL x KEY' := #transform-rl-right-term(T2, 0, 'L:NatList) .
+  ceq #transform-rl(crl T1 => T2 if RLCOND [label(NAME) ASET] .)
+    = crl RT1 => '_||_[TERMS, #memory(NAME, RT1, PL)] if RLCOND [label('fwd) ASET] .
+    if RT1 * KEY := #transform-rl-left-term(T1, 'nil) /\
+       TERMS x ID x PL x KEY' := #transform-rl-right-term(T2, 0, 'L:NatList) .
+
+  op #memory : Qid Term TermList -> Term .
+  eq #memory(NAME, RT1, PL) = '`[_;_;_`]['_x_[upTerm(NAME), 'L:NatList], RT1, PL] .
+
+  *** ---------------------------------------------------------------
+  *** Left-hand side: tag every entity with a fresh key variable.
+  *** Terms whose top operator is declared in SYSTEM are system-level
+  *** operators: the transformation proceeds on their arguments.
+  *** ---------------------------------------------------------------
+  op f : -> Func{Term, TermWithKey} .
+  ceq f[T, (TERMS * KEY)] = (TERMS, TERMS') * KEY'
+    if TERMS' * KEY' := #transform-rl-left-term(T, KEY) .
+
+  op #transform-rl-left-term : Term Qid -> TermWithKey .
+  ceq #transform-rl-left-term(OPNAME[TERMS], KEY) = (OPNAME[TERMS']) * KEY'
+    if #declared-in(upModule('SYSTEM, false), OPNAME) /\
+       TERMS' * KEY' := foldl-term(TERMS, (empty * KEY), f) .
+  ceq #transform-rl-left-term(C, KEY) = C * KEY
+    if #declared-in(upModule('SYSTEM, false), getName(C)) .
+  ceq #transform-rl-left-term(T, KEY) = ('_*_[T, 'key_[FKEY]]) * FKEY
+    if FKEY := #freshKey(KEY) [owise] .
+
+  *** ---------------------------------------------------------------
+  *** Right-hand side: tag every entity with the key  (ID L) , where ID is
+  *** its position, and build the context with the placeholders  @: (ID L)
+  *** ---------------------------------------------------------------
+  op h : -> Func{Term, TermIdPlKeys} .
+  ceq h[T, TERMS x ID x PL x KEY] = (TERMS, TERMS') x ID' x (PL, PL1) x KEY
+    if TERMS' x ID' x PL1 x KEY := #transform-rl-right-term(T, ID, KEY) .
+
+  op #transform-rl-right-term : Term Nat Qid -> TermIdPlKeys .
+  ceq #transform-rl-right-term(OPNAME[TERMS], ID, KEY)
+    = OPNAME[TERMS'] x ID' x OPNAME[PL] x KEY
+    if #declared-in(upModule('SYSTEM, false), OPNAME) /\
+       TERMS' x ID' x PL x KEY := foldl-term(TERMS, (empty x ID + 1 x empty x KEY), h) .
+  ceq #transform-rl-right-term(C, ID, KEY) = C x ID x C x KEY
+    if #declared-in(upModule('SYSTEM, false), getName(C)) .
+  eq #transform-rl-right-term(T, ID, KEY)
+    = '_*_[T, 'key_['__[upTerm(ID + 1), KEY]]]
+      x ID + 1
+      x '@:_['key_['__[upTerm(ID + 1), KEY]]]
+      x KEY [owise] .
+endfm

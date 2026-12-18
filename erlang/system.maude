@@ -1,0 +1,44 @@
+***(
+    SYSTEM.MAUDE
+
+    The system level of the syntax: a system (sort Sys) is a parallel
+    composition, written with ||, of entities (processes, messages and the
+    pid generator).  || is associative and commutative with identity
+    #empty-system, so a system is a multiset of entities.
+
+    The module must be called SYSTEM and declare the sort Sys with
+    Entity < Sys: it is the module that the generator transforms to add
+    keys and memories (see docs/input-format.md).
+
+    #setup-first-proc builds the initial system of a program: a single
+    process with pid 0 running the given entry point, and the pid generator.
+***)
+
+mod SYSTEM is
+  protecting SEM_ENTITY .
+  protecting SEM_MESSAGE .
+  protecting SEM_PID .
+  protecting SEM_MODENV .
+  protecting SEM_PROCESS .
+
+  sort Sys .
+  subsort Entity < Sys .
+
+  op #empty-system : -> Sys [ctor] .
+  op _||_ : Sys Sys -> Sys [ctor assoc comm id: #empty-system prec 90 format (d sm! o d)] .
+
+  var SYS : Sys .
+  var ENTRYPOINT : FunName .
+  var MOD : FunDefSeq .
+  var ARGS : GroundValues .
+  var ME : ModEnv .
+  var EXSEQ : NeExpSeq .
+  var ENV : EnvStack .
+
+  op #setup-first-proc : Sys FunName FunDefSeq GroundValues -> Sys .
+  ceq #setup-first-proc(SYS, ENTRYPOINT, MOD, ARGS)
+    = < pid(0) | exp: EXSEQ, env-stack: ENV, mod-env: ME > || pidGen(0)
+    if ME := #extract-functions(MOD) /\
+       EXSEQ := #get-function(ENTRYPOINT, ME) /\
+       ENV := #init-env(#get-formal-args(ENTRYPOINT, ME), ARGS) .
+endm

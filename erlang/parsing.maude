@@ -1,0 +1,198 @@
+***(
+    PARSING.MAUDE
+
+    Translation from the concrete syntax typed by the user into the abstract
+    syntax of syntax.maude.
+
+    A program is given to the Maude loop as a list of quoted identifiers.
+    The loop (loop.maude) parses it with metaParse in the module GRAMMAR,
+    in which every atom, variable and integer is read as a 'token (a "bubble"
+    of one identifier).  The resulting meta-term is then turned into an
+    object-level term by the #down functions below, which classify each
+    token as an integer, an atom (lowercase initial) or a variable
+    (uppercase initial or underscore).
+
+      PRINT-SYNTAX-ERROR   error messages for metaParse failures
+      SYNTAX-HELPER        lexical checks on tokens
+      PARSING-SYNTAX-DOWN  the grammar and the #down functions
+***)
+
+fmod PRINT-SYNTAX-ERROR is
+  *** Taken from the Full Maude implementation.
+  protecting META-LEVEL .
+  protecting INT .
+
+  var QIL : QidList .
+  var Q : Qid .
+  var N : Nat .
+  vars RP RP' : ResultPair .
+  var RP? : [ResultPair?] .
+
+  op printN : Nat QidList -> QidList .     *** first N qids of a QidList
+  eq printN(N, nil) = nil .
+  eq printN(0, QIL) = nil .
+  eq printN(s N, Q QIL) = Q printN(N, QIL) .
+
+  op printSyntaxError : [ResultPair?] QidList -> QidList .
+  eq printSyntaxError(noParse(N), QIL)
+    = '\r 'Parse 'error 'in '\o '\s printN(N + 1, QIL) '\r '<---*HERE* '\o .
+  eq printSyntaxError(ambiguity(RP, RP'), QIL)
+    = '\r 'Ambiguous 'parsing 'for '\o '\s QIL '\o .
+  eq printSyntaxError(RP?, QIL) = QIL [owise] .
+endfm
+
+fmod SYNTAX-HELPER is
+  protecting RAT .
+  protecting STRING .
+  protecting CONVERSION .
+  protecting META-LEVEL .
+
+  op syntaxCheckAtom : Term -> Bool .    *** lowercase initial
+  op syntaxCheckVar : Term -> Bool .     *** uppercase initial or _
+  op syntaxCheckInt : Term -> Bool .     *** optional sign and digits
+
+  sort CharSet .
+  subsort Char < CharSet .
+  op _,_ : CharSet CharSet -> CharSet [ctor comm assoc] .
+  op intCharSet : -> CharSet .
+  op signCharSet : -> CharSet .
+  op characterSet : String CharSet -> Bool .
+
+  op downQid : Qid -> Qid .
+
+  var STR : String .
+  var T : Term .
+  var QID : Qid .
+  vars CHR CHR1 : Char .
+  var SET : CharSet .
+
+  eq intCharSet = "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" .
+  eq signCharSet = "-", "+" .
+
+  *** characterSet(S, C) holds iff every character of S belongs to C
+  eq characterSet("", SET) = true .
+  eq characterSet(CHR, CHR1) = CHR == CHR1 .
+  eq characterSet(CHR, (CHR1, SET)) = CHR == CHR1 or characterSet(CHR, SET) .
+  eq characterSet(STR, SET)
+    = characterSet(substr(STR, 0, 1), SET) and
+      characterSet(substr(STR, 1, length(STR)), SET) [owise] .
+
+  *** the name of a token is a meta-represented Qid: strip the quote
+  ceq downQid(QID) = qid(substr(STR, 1, length(STR)))
+    if STR := string(QID) /\ substr(STR, 0, 1) == "'" .
+
+  ceq syntaxCheckAtom('token[T]) = ascii(CHR) >= 97 and ascii(CHR) <= 122
+    if CHR := substr(string(downQid(getName(T))), 0, 1) .
+
+  ceq syntaxCheckVar('token[T]) = (ascii(CHR) >= 65 and ascii(CHR) <= 90) or ascii(CHR) == 95
+    if CHR := substr(string(downQid(getName(T))), 0, 1) .
+
+  ceq syntaxCheckInt('token[T])
+    = (characterSet(substr(STR, 0, 1), signCharSet) and
+       characterSet(substr(STR, 1, length(STR)), intCharSet))
+      or characterSet(STR, intCharSet)
+    if STR := string(downQid(getName(T))) .
+endfm
+
+fmod PARSING-SYNTAX-DOWN is
+  protecting SYNTAX .
+  protecting SYNTAX-HELPER .
+  protecting META-LEVEL .
+
+  --- The grammar used to parse the commands of the loop: the commands
+  --- of COMMAND-GRAMMAR, see loop.maude, plus a 'token operator that reads
+  --- any identifier except the keywords and symbols of the language.
+  op GRAMMAR : -> FModule .
+  eq GRAMMAR =
+    (mod 'GRAMMAR is
+       including 'QID-LIST .
+       including 'COMMAND-GRAMMAR .
+       including 'PARSING-SYNTAX .
+       sorts none .
+       none
+       op 'token : 'Qid -> 'Token
+         [ctor special(
+            (id-hook('Bubble, '1 '1)
+             op-hook('qidSymbol, '<Qids>, nil, 'Qid)
+             id-hook('Exclude, 'case 'of 'end '; '-> '`[ '`| '`] '< '> '`(`) '`. '`( '`) '`= '`- '`* )))
+          format ('b 'o)] .
+       none
+       none
+       none
+     endm) .
+
+  vars T T1 T2 T3 : Term .
+  var TERMS : TermList .
+
+  *** Basic values ------------------------------------------------------
+  op #downAtom : Term -> Atom [memo] .
+  op #downVar : Term -> Var [memo] .
+  op #downErlInt : Term -> ErlInt [memo] .
+
+  eq #downAtom('token[T]) = atom(substr(string(getName(T)), 1, length(string(getName(T))) + (-1))) .
+  eq #downVar('token[T]) = var(substr(string(getName(T)), 1, length(string(getName(T))))) .
+  eq #downErlInt('token[T]) = eint(rat(substr(string(getName(T)), 1, length(string(getName(T)))), 10)) .
+
+  *** Programs ------------------------------------------------------------
+  op #downProgram : Term -> Program [memo] .
+  op #downFunDefSeq : Term -> FunDefSeq [memo] .
+  op #downFunDef : Term -> FunDef [memo] .
+
+  eq #downProgram(T) = #downFunDefSeq(T) .
+  eq #downFunDefSeq('__[T1, T2]) = #downFunDef(T1) #downFunDefSeq(T2) .
+  eq #downFunDefSeq(T) = #downFunDef(T) [owise] .
+  eq #downFunDef('_`(`)->_.[T1, T2]) = #downExp(T1) () -> #downExpSeq(T2) . .
+  eq #downFunDef('_`(_`)->_.[T1, T2, T3]) = #downExp(T1) (#downExpSeq(T2)) -> #downExpSeq(T3) . .
+
+  *** Sequences -----------------------------------------------------------
+  op #downExpSeq : TermList -> ExpSeq .
+  eq #downExpSeq('_`,_[TERMS]) = #downExpSeq(TERMS) .
+  ceq #downExpSeq((T1, TERMS)) = #downExp(T1), #downExpSeq(TERMS)
+    if TERMS =/= empty .
+  eq #downExpSeq('nil.ExpSeq) = nil .
+  eq #downExpSeq(T1) = #downExp(T1) [owise] .
+
+  *** Expressions ---------------------------------------------------------
+  op #downExp : Term -> Exp [memo] .
+  op #downPattern : Term -> Pattern [memo] .
+
+  ceq #downExp('token[T]) = #downErlInt('token[T]) if syntaxCheckInt('token[T]) .
+  ceq #downExp('token[T]) = #downAtom('token[T]) if syntaxCheckAtom('token[T]) .
+  ceq #downExp('token[T]) = #downVar('token[T]) if syntaxCheckVar('token[T]) .
+
+  eq #downExp('#crashed.Exp) = #crashed .
+  eq #downExp('#bottom.Exp) = #bottom .
+  eq #downExp('begin_end[T]) = begin #downExpSeq(T) end .
+  *** lists
+  eq #downExp('`[`].Nil) = [] .
+  eq #downExp('`[_`][T]) = [#downPattern(T)] .
+  eq #downExp('`[_|_`][T1, T2]) = [#downPattern(T1) | #downPattern(T2)] .
+  *** tuples
+  eq #downExp('`{`}.GroundTuple) = {} .
+  eq #downExp('`{_`}[T]) = {#downExpSeq(T)} .
+  *** binary operators
+  eq #downExp('_<_[T1, T2]) = #downExp(T1) < #downExp(T2) .
+  eq #downExp('_*_[T1, T2]) = #downExp(T1) * #downExp(T2) .
+  eq #downExp('_-_[T1, T2]) = #downExp(T1) - #downExp(T2) .
+  eq #downExp('_+_[T1, T2]) = #downExp(T1) + #downExp(T2) .
+  eq #downExp('_=_[T1, T2]) = (#downPattern(T1) = #downExp(T2)) .
+  *** case and receive
+  eq #downExp('case_of_end[T1, T2]) = case #downExp(T1) of #downClauseSeq(T2) end .
+  eq #downExp('receive_end[T]) = receive #downClauseSeq(T) end .
+  *** function calls
+  eq #downExp('_`(`)[T]) = #downExp(T) () .
+  eq #downExp('_`(_`)[T1, T2]) = _`(_`)(#downExp(T1), #downExpSeq(T2)) .
+  eq #downExp('_:_`(_`)[T1, T2, T3]) = #downExp(T1) : #downExp(T2) (#downExpSeq(T3)) .
+  *** send
+  eq #downExp('_!_[T1, T2]) = #downExp(T1) ! #downExp(T2) .
+
+  eq #downPattern(T) = #downExp(T) .
+
+  *** Clauses -------------------------------------------------------------
+  op #downClause : Term -> Clause [memo] .
+  op #downClauseSeq : Term -> ClauseSeq [memo] .
+
+  eq #downClause('_->_[T1, T2]) = #downPattern(T1) -> #downExpSeq(T2) .
+  eq #downClauseSeq('_;_[T1, T2]) = #downClause(T1) ; #downClauseSeq(T2) .
+  eq #downClauseSeq(T) = #downClause(T) [owise] .
+endfm

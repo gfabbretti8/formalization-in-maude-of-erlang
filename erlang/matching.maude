@@ -1,0 +1,97 @@
+***(
+    MATCHING.MAUDE
+
+    Pattern matching.
+
+      SEM_MATCH         #match(P, V, ENV) matches the pattern P against the
+                        ground value V, extending the environment ENV with
+                        the bindings of the variables of P.  It returns
+                        #nomatch (a constant of the supersort Env?) if the
+                        match fails.  Variables already bound in ENV, as well
+                        as variables occurring more than once in P, must be
+                        bound to equal values.
+      SEM_MATCH_ENTITY  #entityMatch selects the first clause of a case or
+                        receive whose pattern matches a given value.
+
+    Guards are not supported, hence matching never needs to evaluate
+    expressions and can be defined purely equationally.
+***)
+
+mod SEM_MATCH is
+  protecting SYNTAX .
+  protecting SEM_ENV .
+
+  sort Env? .
+  subsort Env < Env? .
+  op #nomatch : -> Env? [ctor] .
+
+  op #match : ExpSeq GroundValues Env? -> Env? .
+
+  vars GVALUE GVALUE1 GVALUE2 : GroundValues .
+  vars PAT PAT1 PAT2 : Pattern .
+  var ENV : Env .
+  var VAR : Var .
+  var PATS : NeExpSeq .
+  var GVALUES : GroundValues .
+  vars EXSEQ EXSEQ' : NeExpSeq .
+
+  *** a failure is propagated
+  eq #match(PATS, GVALUES, #nomatch) = #nomatch .
+
+  *** a variable is bound if it is fresh, and checked otherwise
+  ceq #match(VAR, GVALUE, ENV) = insert(VAR, GVALUE, ENV)
+    if #single(GVALUE) /\ ENV[VAR] == undefined .
+  ceq #match(VAR, GVALUE, ENV) = if ENV[VAR] == GVALUE then ENV else #nomatch fi
+    if #single(GVALUE) /\ ENV[VAR] =/= undefined .
+
+  *** two identical ground values match without binding anything
+  *** -- this covers [] and {} as well
+  eq #match(GVALUE, GVALUE, ENV) = ENV .
+
+  *** sequences, lists and tuples are matched element by element, threading
+  *** the environment from left to right
+  ceq #match((PAT, PATS), (GVALUE, GVALUES), ENV)
+    = #match(PATS, GVALUES, #match(PAT, GVALUE, ENV))
+    if #single(PAT) /\ #single(GVALUE) .
+  eq #match([PAT1 | PAT2], [GVALUE1 | GVALUE2], ENV) = #match(PAT2, GVALUE2, #match(PAT1, GVALUE1, ENV)) .
+  eq #match([PAT1], [GVALUE1], ENV) = #match(PAT1, GVALUE1, ENV) .
+  *** [X] is the same list as [X | []]
+  eq #match([PAT1 | PAT2], [GVALUE1], ENV) = #match(PAT2, [], #match(PAT1, GVALUE1, ENV)) .
+  eq #match([PAT1], [GVALUE1 | GVALUE2], ENV) = #match([], GVALUE2, #match(PAT1, GVALUE1, ENV)) .
+  eq #match({PATS}, {GVALUES}, ENV) = #match(PATS, GVALUES, ENV) .
+
+  *** every other case is a failure
+  eq #match(PATS, GVALUES, ENV) = #nomatch [owise] .
+
+  *** #single(S) holds iff S is not a sequence of two or more elements.
+  op #single : ExpSeq -> Bool .
+  eq #single((EXSEQ, EXSEQ')) = false .
+  eq #single(PATS) = true [owise] .
+endm
+
+mod SEM_MATCH_ENTITY is
+  protecting SYNTAX .
+  protecting SEM_MATCH .
+  protecting SEM_ENV .
+
+  *** #entityMatch(CLAUSES | V | ENV) returns the body of the first clause
+  *** whose pattern matches V, together with the extended environment.
+  sort ClauseMatchResult .
+  op #entityMatchSuccess(_|_) : ExpSeq Env -> ClauseMatchResult [ctor] .
+  op #entityMatchFailure : -> ClauseMatchResult [ctor] .
+  op #entityMatch(_|_|_) : ClauseSeq GroundValues Env -> ClauseMatchResult .
+
+  var CLAUSE : Clause .
+  var CLSEQ : ClauseSeq .
+  var PAT : Pattern .
+  var BODY : ExpSeq .
+  var GVALUE : GroundValues .
+  vars ENV ENV' : Env .
+
+  ceq #entityMatch(PAT -> BODY ; CLSEQ | GVALUE | ENV) = #entityMatchSuccess(BODY | ENV')
+    if ENV' := #match(PAT, GVALUE, ENV) .
+  ceq #entityMatch(PAT -> BODY | GVALUE | ENV) = #entityMatchSuccess(BODY | ENV')
+    if ENV' := #match(PAT, GVALUE, ENV) .
+  eq #entityMatch(CLAUSE ; CLSEQ | GVALUE | ENV) = #entityMatch(CLSEQ | GVALUE | ENV) [owise] .
+  eq #entityMatch(CLAUSE | GVALUE | ENV) = #entityMatchFailure [owise] .
+endm

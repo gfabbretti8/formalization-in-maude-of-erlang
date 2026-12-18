@@ -1,0 +1,50 @@
+
+==========================================
+reduce in SEM_EQUATIONS : < req-gen, empty, eint(7) - eint(2) * eint(3) > .
+result ExpConf: < tau, empty, eint(7) - eint(6) >
+==========================================
+reduce in SEM_EQUATIONS : < req-gen, empty, eint(7) - eint(2) - eint(3) > .
+result ExpConf: < tau, empty, eint(5) - eint(3) >
+==========================================
+reduce in SEM_EQUATIONS : < req-gen, empty, eint(1) < eint(2) > .
+result ExpConf: < tau, empty, atom("true") >
+==========================================
+reduce in SEM_EQUATIONS : < req-gen, var("X") |-> eint(5), var("X") = eint(5) >
+    .
+result ExpConf: < tau, var("X") |-> eint(5), eint(5) >
+==========================================
+reduce in SEM_EQUATIONS : < req-gen, var("X") |-> eint(5), var("X") = eint(6) >
+    .
+result ExpConf: < crashed, var("X") |-> eint(5), #crashed >
+==========================================
+reduce in SEM_EQUATIONS : < req-gen, empty, {var("A"),var("B")} = {eint(5),
+    eint(2)} > .
+result ExpConf: < tau, var("A") |-> eint(5), var("B") |-> eint(2), {eint(5),
+    eint(2)} >
+==========================================
+reduce in SEM_EQUATIONS : < req-gen, empty, {var("X") = eint(5),eint(2)} > .
+result ExpConf: < tau, var("X") |-> eint(5), {eint(5),eint(2)} >
+==========================================
+reduce in SEM_EQUATIONS : < req-gen, empty, (var("X") = eint(5)) ! eint(2) > .
+result ExpConf: < tau, var("X") |-> eint(5), eint(5) ! eint(2) >
+==========================================
+reduce in SEM_EQUATIONS : < req-gen, empty, eint(3) ! atom("hello") > .
+result ExpConf: < pid(3) ! atom("hello"), empty, atom("hello") >
+==========================================
+reduce in SEM_EQUATIONS : < req-gen, empty, var("Y") > .
+result ExpConf: < crashed, empty, #crashed >
+==========================================
+reduce in SEM_EQUATIONS : < req-gen, empty, case eint(3) of eint(1) -> atom(
+    "a") end > .
+result ExpConf: < crashed, empty, #crashed >
+==========================================
+reduce in SEM_EQUATIONS : < funcall(atom("f") ==> eint(1)), var("X") |-> eint(
+    5), atom("f")() > .
+result ExpConf: < tau, empty : var("X") |-> eint(5), begin eint(1) end >
+==========================================
+reduce in SEM_EQUATIONS : < funcall(atom("f") ==> eint(1)), empty, atom("g")()
+    > .
+result ExpConf: < funcall(atom("f") ==> eint(1)), empty, atom("g")() >
+Minus: var("X") - atom("f")(var("Y"))
+Leq: eint(1) - eint(2) - eint(3) + eint(4) * eint(5) < eint(6)
+Bye.

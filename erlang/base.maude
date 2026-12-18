@@ -1,0 +1,30 @@
+***(
+    BASE.MAUDE
+
+    Loads the whole semantics except the system level (modules SYSTEM and
+    TRANSITIONS): syntax, entities, and the expression-level semantics.
+
+    It is shared by the non-reversible semantics (framework.maude) and by
+    the reversible one (../reversible-erlang/framework.maude), which
+    replaces system.maude and rew-rules.maude with generated versions.
+    The files must be loaded in this order.
+***)
+
+*** syntax
+load syntax.maude .
+load help-syntax.maude .
+load parsing.maude .
+
+*** entities of the system and auxiliary data structures
+load entity.maude .
+load pid.maude .
+load environment.maude .
+load modenv.maude .
+load label.maude .
+load message.maude .
+load process.maude .
+
+*** expression-level semantics
+load matching.maude .
+load normalisation.maude .
+load corebib.maude .

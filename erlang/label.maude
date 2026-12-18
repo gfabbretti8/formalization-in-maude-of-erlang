@@ -1,0 +1,51 @@
+***(
+    LABEL.MAUDE
+
+    Labels used to connect the two levels of the semantics.
+
+    The semantics has two levels (see system.maude and rew-rules.maude):
+
+      * the expression level, an equational theory that evaluates the
+        expression of a single process (normalisation.maude, corebib.maude);
+      * the system level, the rewrite rules of module TRANSITIONS, which
+        model the steps of a process that are visible to the system
+        (sending, receiving, spawning, ...).
+
+    A system rule asks the expression level to perform one step of a process
+    by reducing a configuration  < L, S, E >  (L a label, S the environment
+    stack, E the expression).  The label L of the request says which kind of
+    step the rule is ready to perform; the equations rewrite it to a label
+    describing the step that has actually been performed, together with the
+    new environment stack and expression.  The rule only fires if the answer
+    has the expected shape.
+
+    Request labels (sort RequestLabel)      Answers (sort StopLabel)
+      req-gen        a local step / a send    tau, P ! V, crashed
+      self(P)        evaluate self()          tau
+      funcall(M)     call a function of M     tau
+      req-receive(V) receive the message V    received
+      req-spawn(P)   spawn with fresh pid P   spawn(F, A)
+***)
+
+mod SEM_LABEL is
+  protecting SYNTAX .
+  protecting SEM_PID .
+  protecting SEM_MODENV .
+
+  sorts Label StopLabel RequestLabel .
+  subsorts StopLabel RequestLabel < Label .
+
+  *** requests
+  op req-gen : -> RequestLabel [ctor] .
+  op self(_) : Pid -> RequestLabel [ctor] .
+  op funcall(_) : ModEnv -> RequestLabel [ctor] .
+  op req-receive(_) : GroundValues -> RequestLabel [ctor] .
+  op req-spawn(_) : Pid -> RequestLabel [ctor] .
+
+  *** answers
+  op tau : -> StopLabel [ctor] .                       *** silent local step
+  op _!_ : Pid GroundValues -> StopLabel [ctor] .      *** send V to P
+  op received : -> StopLabel [ctor] .                  *** a message was received
+  op spawn(_,_) : Atom Args -> StopLabel [ctor] .      *** spawn F with args A
+  op crashed : -> StopLabel [ctor] .                   *** run-time error
+endm

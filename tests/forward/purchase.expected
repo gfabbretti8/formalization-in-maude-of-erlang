@@ -1,0 +1,17 @@
+
+module loaded:
+< pid(0)| var("Pid")= atom("erlang"): atom("spawn")(atom("asynchand"),[eint(2)|
+    atom("self")()]),atom("erlang"): atom("spawn")(atom("checkcredit"),[eint(
+    15)| var("Pid")]),atom("erlang"): atom("spawn")(atom("checkaddress"),[var(
+    "Pid")]),atom("erlang"): atom("spawn")(atom("checkitem"),[var("Pid")]),
+    receive atom("true")-> atom("successful"); atom("false")-> atom(
+    "failure")end >
+
+< message from pid(4)to pid(1): atom("true")>
+< pid(0)| atom("failure")>
+< pid(1)| atom("false")>
+< pid(2)| atom("false")>
+< pid(3)| atom("true")>
+< pid(4)| atom("true")>
+
+Bye.

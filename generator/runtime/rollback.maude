@@ -1,0 +1,160 @@
+***(
+    ROLLBACK.MAUDE
+
+    Language-independent support for a reversible semantics produced by
+    the generator.  It must be loaded after the generated modules SYSTEM
+    (with keys and memories) and BWDTRANSITIONS.
+
+      SYSTEM-TERMS   functions on the meta-representation of systems
+      INITIAL-KEYS   #add-keys tags every entity of an initial system
+                     with a distinct key  key(0), key(1), ...
+      ROLLBACK       #roll(K, S) undoes, in a causal-consistent way, the
+                     step that consumed the entity with key K, together
+                     with all the steps that depend on it
+
+    The functions work on meta-representations, so that they only rely on
+    the format required by the generator: the operators of module SYSTEM
+    build systems, anything else is an entity.
+***)
+
+fmod SYSTEM-TERMS is
+  protecting META-LEVEL .
+
+  var Q : Qid .
+  var C : Constant .
+  var ODS : OpDeclSet .
+  var TS : TypeList .
+  var T : Type .
+  var AS : AttrSet .
+
+  *** #system-op(Q) holds iff Q is an operator declared in module SYSTEM
+  *** i.e. the system-level operators: parallel composition, empty system, ...
+  op #system-op : Qid -> Bool [memo] .
+  eq #system-op(Q) = #declared(Q, getOps(upModule('SYSTEM, false))) .
+
+  op #declared : Qid OpDeclSet -> Bool .
+  eq #declared(Q, (op Q : TS -> T [AS] .) ODS) = true .
+  eq #declared(Q, ODS) = false [owise] .
+endfm
+
+mod INITIAL-KEYS is
+  protecting SYSTEM-TERMS .
+  protecting SYSTEM .
+  protecting SEM_ENTITY_WITH_KEY .
+
+  sort TermNat .
+  op #tn : TermList Nat -> TermNat [ctor] .
+
+  var SYS : Sys .
+  vars T T' : Term .
+  vars TL TL' : TermList .
+  vars N N' N'' : Nat .
+  var Q : Qid .
+  var C : Constant .
+
+  op #add-keys : Sys -> Sys .
+  eq #add-keys(SYS) = downTerm(#first(#tag(upTerm(SYS), 0)), #empty-system) .
+
+  op #first : TermNat -> Term .
+  eq #first(#tn(T, N)) = T .
+
+  op #tag : Term Nat -> TermNat .
+  ceq #tag(C, N) = #tn(C, N) if #system-op(getName(C)) .
+  ceq #tag(Q[TL], N) = #tn(Q[TL'], N') if #system-op(Q) /\ #tn(TL', N') := #tag-list(TL, N) .
+  eq #tag(T, N) = #tn('_*_[T, upTerm(key N)], s N) [owise] .
+
+  op #tag-list : TermList Nat -> TermNat .
+  eq #tag-list(empty, N) = #tn(empty, N) .
+  ceq #tag-list((T, TL), N) = #tn((T', TL'), N'')
+    if #tn(T', N') := #tag(T, N) /\ #tn(TL', N'') := #tag-list(TL, N') .
+endm
+
+mod ROLLBACK is
+  protecting SYSTEM-TERMS .
+  protecting SYSTEM .
+  protecting SEM_ENTITY_WITH_KEY .
+
+  *** sets of meta-terms (keys or memories)
+  sort TermSet .
+  subsort Term < TermSet .
+  op noterm : -> TermSet [ctor] .
+  op _&_ : TermSet TermSet -> TermSet [ctor assoc comm id: noterm] .
+
+  sort RollResult .
+  op rolled : Sys Nat -> RollResult [ctor] .   *** new system, steps undone
+  op stuck : Sys Nat -> RollResult [ctor] .    *** should not happen
+
+  vars T T' K ACT I C L SYS : Term .
+  vars TL : TermList .
+  var Q : Qid .
+  var CST : Constant .
+  vars TS MS DONE : TermSet .
+  var S : Sys .
+  var KEY : Key .
+  var N : Nat .
+  var R : Result4Tuple? .
+
+  eq T & T = T .
+
+  *** the memories occurring in a system
+  op #memories : TermList -> TermSet .
+  eq #memories(empty) = noterm .
+  eq #memories('`[_;_;_`][ACT, I, C]) = '`[_;_;_`][ACT, I, C] .
+  ceq #memories(Q[TL]) = #memories(TL) if Q =/= '`[_;_;_`] /\ #system-op(Q) .
+  ceq #memories((T, TL)) = #memories(T) & #memories(TL) if TL =/= empty .
+  eq #memories(T) = noterm [owise] .
+
+  *** the keys of the entities (or placeholders) occurring in a system
+  op #keys : TermList -> TermSet .
+  eq #keys(empty) = noterm .
+  eq #keys('_*_[T, K]) = K .
+  eq #keys('@:_[K]) = K .
+  ceq #keys(Q[TL]) = #keys(TL) if Q =/= '`[_;_;_`] /\ #system-op(Q) .
+  ceq #keys((T, TL)) = #keys(T) & #keys(TL) if TL =/= empty .
+  eq #keys(T) = noterm [owise] .
+
+  *** the memories, among MS, that consumed the entity with key K
+  *** -- there is at most one, since keys are unique
+  op #consumers : Term TermSet -> TermSet .
+  eq #consumers(K, noterm) = noterm .
+  eq #consumers(K, ('`[_;_;_`][ACT, I, C]) & MS)
+    = (if #in(K, #keys(I)) then '`[_;_;_`][ACT, I, C] else noterm fi) & #consumers(K, MS) .
+
+  op #in : Term TermSet -> Bool .
+  eq #in(T, T & TS) = true .
+  eq #in(T, TS) = false [owise] .
+
+  *** the steps to undo to restore the entity with key K: the step that
+  *** consumed it, and, transitively, the steps that consumed something
+  *** produced by a step to undo
+  op #to-undo : TermSet TermSet TermSet -> TermSet .   *** keys, memories, accumulator
+  eq #to-undo(noterm, MS, DONE) = DONE .
+  eq #to-undo(K & TS, MS, DONE)
+    = #to-undo(TS & #ctx-keys(#consumers(K, MS)), MS, DONE & #consumers(K, MS)) .
+
+  op #ctx-keys : TermSet -> TermSet .
+  eq #ctx-keys(noterm) = noterm .
+  eq #ctx-keys(('`[_;_;_`][ACT, I, C]) & MS) = #keys(C) & #ctx-keys(MS) .
+
+  *** #roll(KEY, S): undo the steps to undo, one at a time, each time
+  *** choosing a step whose consequences have all been undone already (its
+  *** backward rule is then enabled).  The backward rule is selected by
+  *** instantiating the key L of the memory, which identifies it uniquely.
+  op #roll : Key Sys -> RollResult .
+  eq #roll(KEY, S) = #undo(upTerm(S), #to-undo(upTerm(KEY), #memories(upTerm(S)), noterm), 0) .
+
+  op #undo : Term TermSet Nat -> RollResult .
+  eq #undo(SYS, noterm, N) = rolled(downTerm(SYS, #empty-system), N) .
+  ceq #undo(SYS, ('`[_;_;_`]['_x_[T, L], I, C]) & MS, N) = #undo(getTerm(R), MS, s N)
+    if R := metaXapply(['BWDTRANSITIONS], SYS, 'bwd, 'L:NatList <- L, 0, unbounded, 0) /\
+       R :: Result4Tuple .
+  eq #undo(SYS, MS, N) = stuck(downTerm(SYS, #empty-system), N) [owise] .
+
+  *** does some entity of S carry the key KEY, or was it consumed by a step?
+  op #known-key : Key Sys -> Bool .
+  eq #known-key(KEY, S) = #in(upTerm(KEY), #keys(upTerm(S)) & #all-iconf-keys(#memories(upTerm(S)))) .
+
+  op #all-iconf-keys : TermSet -> TermSet .
+  eq #all-iconf-keys(noterm) = noterm .
+  eq #all-iconf-keys(('`[_;_;_`][ACT, I, C]) & MS) = #keys(I) & #all-iconf-keys(MS) .
+endm

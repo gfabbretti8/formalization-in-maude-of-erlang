@@ -1,3 +1,0 @@
-load framework.maude
-load tests/purchase.erl
-(pprint-sys)

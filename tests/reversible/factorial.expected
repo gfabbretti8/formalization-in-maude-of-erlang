@@ -1,0 +1,26 @@
+
+module loaded:
+< pid(0)| case var("X")of eint(0)-> eint(1); var("N")-> var("Y")= var("N")-
+    eint(1),var("N")* atom("fact")(var("Y"))end > * key 1
+
+< pid(0)| begin eint(10)*(begin var("Y")= var("N")- eint(1),var("N")* atom(
+    "fact")(var("Y"))end)end > * key(1 1 1 1 1 1 1 1 1 1 1 1 1)
+history:
+  sys-call key(1 1 1 1 1 1 1 1 1) -> key(1 1 1 1 1 1 1 1 1 1) 
+  sys-local key 1 -> key(1 1) 
+  sys-local key(1 1) -> key(1 1 1) 
+  sys-local key(1 1 1) -> key(1 1 1 1) 
+  sys-local key(1 1 1 1) -> key(1 1 1 1 1) 
+  sys-local key(1 1 1 1 1) -> key(1 1 1 1 1 1) 
+  sys-local key(1 1 1 1 1 1) -> key(1 1 1 1 1 1 1) 
+  sys-local key(1 1 1 1 1 1 1) -> key(1 1 1 1 1 1 1 1) 
+  sys-local key(1 1 1 1 1 1 1 1) -> key(1 1 1 1 1 1 1 1 1) 
+  sys-local key(1 1 1 1 1 1 1 1 1 1) -> key(1 1 1 1 1 1 1 1 1 1 1) 
+  sys-local key(1 1 1 1 1 1 1 1 1 1 1) -> key(1 1 1 1 1 1 1 1 1 1 1 1) 
+  sys-local key(1 1 1 1 1 1 1 1 1 1 1 1) -> key(1 1 1 1 1 1 1 1 1 1 1 1 1) 
+
+rolled back 12 steps:
+< pid(0)| case var("X")of eint(0)-> eint(1); var("N")-> var("Y")= var("N")-
+    eint(1),var("N")* atom("fact")(var("Y"))end > * key 1
+
+Bye.

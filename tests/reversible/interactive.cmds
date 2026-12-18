@@ -1,0 +1,7 @@
+load ../erlang/examples/send.erl
+(interactive-step(0, 'fwd))
+(interactive-step(0, 'fwd))
+(interactive-step(0, 'bwd))
+(interactive-step(0, 'bwd))
+(interactive-step(0, 'bwd))
+(interactive-step(1, 'fwd))

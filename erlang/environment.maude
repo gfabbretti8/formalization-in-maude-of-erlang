@@ -1,0 +1,47 @@
+***(
+    ENVIRONMENT.MAUDE
+
+    Variable environments.
+
+    An environment (sort Env) is a finite map from variables to ground
+    values.  Since Erlang variables are scoped by function bodies and by the
+    branches of case/receive, each process keeps a *stack* of environments
+    (sort EnvStack, written  ENV1 : ENV2 : ... ).  The top of the stack is
+    the environment of the code currently being evaluated; a new
+    environment is pushed when entering a function body or a clause, and
+    popped when the corresponding block evaluates to a value
+    (see the [begin] equations in normalisation.maude).
+***)
+
+view Var from TRIV to SYNTAX is
+  sort Elt to Var .
+endv
+
+view GroundValues from TRIV to SYNTAX-COMMON is
+  sort Elt to GroundValues .
+endv
+
+fmod SEM_ENV is
+  protecting SYNTAX .
+  protecting MAP{Var, GroundValues} * (sort Entry{Var, GroundValues} to Entry,
+                                       sort Map{Var, GroundValues} to Env) .
+
+  sort EnvStack .
+  subsort Env < EnvStack .
+  op empty-stack : -> EnvStack [ctor] .
+  op _:_ : EnvStack EnvStack -> EnvStack [ctor id: empty-stack] .
+
+  vars EX EX' : Exp .
+  vars EXSEQ EXSEQ' : NeExpSeq .
+  var ENTRY : Entry .
+
+  eq ENTRY, ENTRY = ENTRY .
+
+  *** #init-env(formals, actuals) binds the formal parameters of a function
+  *** to the values of the actual arguments.
+  op #init-env : NeExpSeq NeExpSeq ~> Env .  *** partial: arities must agree
+  eq #init-env(#empty, EXSEQ) = empty .
+  eq #init-env((EX, EXSEQ), (EX', EXSEQ')) = EX |-> EX', #init-env(EXSEQ, EXSEQ') .
+  eq #init-env(EX, EX') = EX |-> EX' .
+
+endfm

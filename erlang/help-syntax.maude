@@ -1,0 +1,39 @@
+***(
+    HELP-SYNTAX.MAUDE
+
+    Auxiliary functions on the syntax, used by the expression-level
+    semantics (normalisation.maude) and by the spawn rule (rew-rules.maude).
+***)
+
+fmod HELP-SYNTAX is
+  protecting SYNTAX .
+
+  var EX : Exp .
+  var NEEXSEQ : NeExpSeq .
+  vars GVALUES EXSEQ : ExpSeq .
+
+  *** #flatten-list turns the list used to pass the arguments of a spawn
+  *** into a sequence of arguments:  [a | [b | c]]  becomes  a, b, c .
+  op #flatten-list : List -> ExpSeq .
+  eq #flatten-list([]) = [] .
+  eq #flatten-list([EX]) = EX .
+  eq #flatten-list([EX | NEEXSEQ]) = EX, #flatten-list(NEEXSEQ) .
+  eq #flatten-list(EX) = EX [owise] .
+
+  *** #getExp splits a sequence of expressions  v1, ..., vk, e, rest  where
+  *** v1, ..., vk are already evaluated (ground) and e is not, into the
+  *** triple  (v1, ..., vk) * e * rest .  It is used to evaluate the
+  *** arguments of calls and the elements of tuples from left to right.
+  *** If every expression of the sequence is ground #getExp does not reduce
+  *** to a TripleExp, so the conditions that use it fail.
+  sort TripleExp .
+  op _*_*_ : GroundValues Exp ExpSeq -> TripleExp .
+
+  op #getExp : ExpSeq -> TripleExp .
+  op #getExp1(_|_) : ExpSeq ExpSeq -> TripleExp .
+
+  eq #getExp(EXSEQ) = #getExp1(nil | EXSEQ) .
+  ceq #getExp1(GVALUES | EX, EXSEQ) = #getExp1((GVALUES, EX) | EXSEQ)
+    if EX :: GroundValues .
+  eq #getExp1(GVALUES | EX, EXSEQ) = GVALUES * EX * EXSEQ [owise] .
+endfm

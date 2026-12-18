@@ -1,0 +1,97 @@
+***(
+    REW-RULES.MAUDE
+
+    System-level semantics: the rewrite rules of module TRANSITIONS.
+
+    Each rule picks one process (and, for receive, one message), asks the
+    expression level to perform a step of the process with a given request
+    label (see label.maude), and, if the answer has the expected shape,
+    performs the corresponding side effect on the system.  Purely local
+    steps are rules as well (sys-local), so that every step of every process
+    is a transition and the interleaving of processes is explicit.
+
+      sys-local    a local step                              (answer tau)
+      sys-call     a call to a function of the program       (answer tau)
+      sys-self     evaluation of self()                      (answer tau)
+      sys-send     a send: a new message is added            (answer P ! V)
+      sys-receive  a message is consumed by a receive        (answer received)
+      sys-spawn    a new process is created                  (answer spawn(F, A))
+      sys-crash    a run-time error: the process crashes     (answer crashed)
+
+    Messages are not ordered: a receive may consume any message addressed
+    to the process that matches one of its clauses.
+
+    The module must be called TRANSITIONS, its rules must be labelled, and
+    they may only rewrite systems: it is the module that the generator turns
+    into the forward and backward rules of the reversible semantics.
+***)
+
+mod TRANSITIONS is
+  protecting SYNTAX .
+  protecting SEM_LABEL .
+  protecting SYSTEM .
+  protecting SEM_MATCH_ENTITY .
+  protecting SEM_NORMALISATION .
+  protecting SEM_PROCESS .
+  protecting SEM_COREBIB .
+  protecting HELP-SYNTAX .
+  protecting SEM_EQUATIONS .
+
+  vars EXSEQ EXSEQ' EXSEQ'' : NeExpSeq .
+  var ARGS : GroundValues .
+  vars P DEST SENDER : Pid .
+  vars INT INT' : Int .
+  var ME : ModEnv .
+  var GVALUE : GroundValues .
+  var ASET : AttributeSet .
+  vars ENV ENV' ENV'' : EnvStack .
+  var FUNNAME : FunName .
+
+  crl [sys-local] :
+      < P | exp: EXSEQ, env-stack: ENV, ASET >
+   => < P | exp: EXSEQ', env-stack: ENV', ASET >
+   if < tau, ENV', EXSEQ' > := < req-gen, ENV, EXSEQ > .
+
+  crl [sys-call] :
+      < P | exp: EXSEQ, env-stack: ENV, mod-env: ME, ASET >
+   => < P | exp: EXSEQ', env-stack: ENV', mod-env: ME, ASET >
+   if < tau, ENV', EXSEQ' > := < funcall(ME), ENV, EXSEQ > .
+
+  crl [sys-self] :
+      < P | exp: EXSEQ, env-stack: ENV, ASET >
+   => < P | exp: EXSEQ', env-stack: ENV', ASET >
+   if < tau, ENV', EXSEQ' > := < self(P), ENV, EXSEQ > .
+
+  crl [sys-send] :
+      < P | exp: EXSEQ, env-stack: ENV, ASET >
+   => < P | exp: EXSEQ', env-stack: ENV', ASET > ||
+      < sender: P, receiver: DEST, payload: GVALUE >
+   if < DEST ! GVALUE, ENV', EXSEQ' > := < req-gen, ENV, EXSEQ > .
+
+  crl [sys-receive] :
+      < P | exp: EXSEQ, env-stack: ENV, ASET > ||
+      < sender: SENDER, receiver: P, payload: GVALUE >
+   => < P | exp: EXSEQ', env-stack: ENV', ASET >
+   if < received, ENV', EXSEQ' > := < req-receive(GVALUE), ENV, EXSEQ > .
+
+  crl [sys-spawn] :
+      < P | exp: EXSEQ, env-stack: ENV, mod-env: ME, ASET > || pidGen(INT)
+   => < P | exp: EXSEQ', env-stack: ENV', mod-env: ME, ASET > ||
+      < pid(INT') | exp: EXSEQ'', env-stack: ENV'', mod-env: ME > ||
+      pidGen(INT')
+   if INT' := INT + 1 /\
+      < spawn(FUNNAME, ARGS), ENV', EXSEQ' > := < req-spawn(pid(INT')), ENV, EXSEQ > /\
+      EXSEQ'' := #get-function(FUNNAME, ME) /\
+      ENV'' := #init-env(#get-formal-args(FUNNAME, ME), #flatten-list(ARGS)) .
+
+  crl [sys-crash] :
+      < P | exp: EXSEQ, env-stack: ENV, ASET >
+   => < P | exp: #crashed, env-stack: ENV', ASET >
+   if < crashed, ENV', EXSEQ' > := < req-gen, ENV, EXSEQ > .
+endm
+
+mod THEORY is
+  protecting SYNTAX .
+  protecting SEM_EQUATIONS .
+  protecting TRANSITIONS .
+endm

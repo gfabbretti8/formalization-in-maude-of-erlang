@@ -1,0 +1,12 @@
+
+module loaded:
+< pid(0)| var("R")= atom("erlang"): atom("spawn")(atom("testreceive"),[]),atom(
+    "erlang"): atom("spawn")(atom("anothersend"),[var("R")]),var("R")! atom(
+    "arrivederci")>
+
+< message from pid(0)to pid(1): atom("arrivederci")>
+< pid(0)| atom("arrivederci")>
+< pid(1)| atom("ciao")>
+< pid(2)| atom("ciao")>
+
+Bye.

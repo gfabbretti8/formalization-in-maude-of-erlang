@@ -1,0 +1,14 @@
+
+module loaded:
+< pid(0)| var("Main")= atom("self")(),atom("erlang"): atom("spawn")(atom(
+    "agent"),[eint(1)| var("Main")]),atom("erlang"): atom("spawn")(atom(
+    "agent"),[eint(2)| var("Main")]),atom("seats")(eint(3))>
+
+< message from pid(2)to pid(0):{atom("sell"),eint(2)}>
+< pid(0)| begin var("NewNum")= var("Num")- eint(1),atom("seats")(var(
+    "NewNum"))end >
+< pid(1)| begin begin atom("agent")(var("NAg"),var("Pid"))end end >
+< pid(2)| begin receive{atom("booked"),var("L")}-> atom("agent")(var("NAg"),
+    var("Pid"))end end >
+
+Bye.

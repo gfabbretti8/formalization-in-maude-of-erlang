@@ -1,0 +1,13 @@
+--- Unit tests of pattern matching (matching.maude).
+set show stats off .
+set show timing off .
+red in SEM_MATCH : #match({var("X"), var("Y"), var("Z")}, {eint(1), eint(2), eint(3)}, empty) .
+red in SEM_MATCH : #match({var("X"), var("Y")}, {eint(1), eint(2), eint(3)}, empty) .
+red in SEM_MATCH : #match([var("X") | var("X")], [eint(1) | eint(2)], empty) .
+red in SEM_MATCH : #match([var("X") | var("X")], [eint(1) | eint(1)], empty) .
+red in SEM_MATCH : #match([var("X")], [eint(1)], empty) .
+red in SEM_MATCH : #match([var("X") | var("T")], [eint(1)], empty) .
+red in SEM_MATCH : #match(var("X"), eint(2), (var("X") |-> eint(2))) .
+red in SEM_MATCH : #match(var("X"), eint(3), (var("X") |-> eint(2))) .
+red in SEM_MATCH_ENTITY : #entityMatch(atom("a") -> eint(1) ; var("X") -> var("X") | atom("b") | empty) .
+red in SEM_MATCH_ENTITY : #entityMatch(atom("a") -> eint(1) ; atom("c") -> eint(2) | atom("b") | empty) .

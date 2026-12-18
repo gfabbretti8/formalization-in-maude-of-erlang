@@ -1,0 +1,158 @@
+***(
+    NORMALISATION.MAUDE
+
+    Expression-level semantics of the sequential part of the language.
+
+    The equations below rewrite configurations
+        < L, S, E >
+    where L is a label (see label.maude), S the environment stack of the
+    process and E its expression.  Starting from a request label, a
+    configuration is rewritten to one carrying an answer label after exactly
+    one evaluation step of E.  The step happens at the leftmost-innermost
+    redex of E, which is found by the "congruence" equations (marked
+    [cong-...]); the actual reductions are the other equations.
+
+    Local steps (variable lookup, matching, arithmetic, case, ...) are only
+    performed for the request req-gen, and they answer tau.  An error answers
+    crashed and turns the expression into #crashed.  The equations for the
+    concurrent primitives (self, send, receive, spawn) are in corebib.maude.
+
+    Scoping: entering a function body or a clause of case/receive pushes a
+    new environment on the stack, and the body is wrapped in begin ... end;
+    when the block evaluates to a value the environment is popped.  As a
+    consequence the variables bound inside a clause are not visible after
+    the case/receive (a simplification w.r.t. Erlang).
+***)
+
+mod SEM_NORMALISATION is
+  protecting SYNTAX .
+  protecting HELP-SYNTAX .
+  protecting SEM_MATCH_ENTITY .
+  protecting SEM_MODENV .
+  protecting SEM_LABEL .
+
+  sort ExpConf .
+  op <_,_,_> : Label EnvStack ExpSeq -> ExpConf [ctor frozen] .
+
+  vars FUNNAME MODULENAME : Atom .
+  var REQ : RequestLabel .
+  var LABEL : StopLabel .
+  vars ENV ENV' : Env .
+  vars S S' : EnvStack .
+  vars GVALUE GVALUE' : GroundValues .
+  var VAR : Var .
+  var PAT : Pattern .
+  vars EXSEQ EXSEQ' : NeExpSeq .
+  vars GVALUES REST : ExpSeq .
+  vars EX EX' EX1 EX2 : Exp .
+  var CLSEQ : ClauseSeq .
+  var ME : ModEnv .
+  vars INT INT' : Int .
+
+  *** -------------------------------------------------------------------
+  *** Variables
+  *** -------------------------------------------------------------------
+  ceq [var] : < req-gen, ENV : S, VAR > = < tau, ENV : S, ENV[VAR] >
+    if ENV[VAR] =/= undefined .
+  ceq [var-unbound] : < req-gen, ENV : S, VAR > = < crashed, ENV : S, #crashed >
+    if ENV[VAR] == undefined .
+
+  *** -------------------------------------------------------------------
+  *** Pattern matching  P = V
+  *** -------------------------------------------------------------------
+  ceq [match] : < req-gen, ENV : S, PAT = GVALUE > = < tau, ENV' : S, GVALUE >
+    if ENV' := #match(PAT, GVALUE, ENV) .
+  ceq [match-fail] : < req-gen, ENV : S, PAT = GVALUE > = < crashed, ENV : S, #crashed >
+    if not (#match(PAT, GVALUE, ENV) :: Env) .
+  ceq [cong-match] : < REQ, S, PAT = EX > = < LABEL, S', PAT = EX' >
+    if < LABEL, S', EX' > := < REQ, S, EX > .
+
+  *** -------------------------------------------------------------------
+  *** Arithmetic and comparison
+  *** -------------------------------------------------------------------
+  eq [plus] : < req-gen, S, eint(INT) + eint(INT') > = < tau, S, eint(INT + INT') > .
+  eq [minus] : < req-gen, S, eint(INT) - eint(INT') > = < tau, S, eint(INT - INT') > .
+  eq [mult] : < req-gen, S, eint(INT) * eint(INT') > = < tau, S, eint(INT * INT') > .
+  eq [less] : < req-gen, S, eint(INT) < eint(INT') >
+    = < tau, S, if INT < INT' then atom("true") else atom("false") fi > .
+
+  *** the left operand is evaluated first, then the right one
+  ceq [cong-plus-l] : < REQ, S, EX1 + EX2 > = < LABEL, S', EX' + EX2 >
+    if < LABEL, S', EX' > := < REQ, S, EX1 > .
+  ceq [cong-plus-r] : < REQ, S, GVALUE + EX2 > = < LABEL, S', GVALUE + EX' >
+    if < LABEL, S', EX' > := < REQ, S, EX2 > .
+  ceq [cong-minus-l] : < REQ, S, EX1 - EX2 > = < LABEL, S', EX' - EX2 >
+    if < LABEL, S', EX' > := < REQ, S, EX1 > .
+  ceq [cong-minus-r] : < REQ, S, GVALUE - EX2 > = < LABEL, S', GVALUE - EX' >
+    if < LABEL, S', EX' > := < REQ, S, EX2 > .
+  ceq [cong-mult-l] : < REQ, S, EX1 * EX2 > = < LABEL, S', EX' * EX2 >
+    if < LABEL, S', EX' > := < REQ, S, EX1 > .
+  ceq [cong-mult-r] : < REQ, S, GVALUE * EX2 > = < LABEL, S', GVALUE * EX' >
+    if < LABEL, S', EX' > := < REQ, S, EX2 > .
+  ceq [cong-less-l] : < REQ, S, EX1 < EX2 > = < LABEL, S', EX' < EX2 >
+    if < LABEL, S', EX' > := < REQ, S, EX1 > .
+  ceq [cong-less-r] : < REQ, S, GVALUE < EX2 > = < LABEL, S', GVALUE < EX' >
+    if < LABEL, S', EX' > := < REQ, S, EX2 > .
+
+  *** -------------------------------------------------------------------
+  *** Lists and tuples (elements are evaluated from left to right)
+  *** -------------------------------------------------------------------
+  ceq [cong-list] : < REQ, S, [EX] > = < LABEL, S', [EX'] >
+    if < LABEL, S', EX' > := < REQ, S, EX > .
+  ceq [cong-cons-l] : < REQ, S, [EX1 | EX2] > = < LABEL, S', [EX' | EX2] >
+    if < LABEL, S', EX' > := < REQ, S, EX1 > .
+  ceq [cong-cons-r] : < REQ, S, [GVALUE | EX2] > = < LABEL, S', [GVALUE | EX'] >
+    if < LABEL, S', EX' > := < REQ, S, EX2 > .
+  ceq [cong-tuple] : < REQ, S, {EXSEQ} > = < LABEL, S', {GVALUES, EX', REST} >
+    if GVALUES * EX * REST := #getExp(EXSEQ) /\
+       < LABEL, S', EX' > := < REQ, S, EX > .
+
+  *** -------------------------------------------------------------------
+  *** Case
+  *** -------------------------------------------------------------------
+  ceq [case] : < req-gen, ENV : S, case GVALUE of CLSEQ end >
+             = < tau, ENV' : (ENV : S), begin EXSEQ end >
+    if #entityMatchSuccess(EXSEQ | ENV') := #entityMatch(CLSEQ | GVALUE | ENV) .
+  ceq [case-fail] : < req-gen, S, case GVALUE of CLSEQ end > = < crashed, S, #crashed >
+    if ENV : S' := S /\ #entityMatch(CLSEQ | GVALUE | ENV) == #entityMatchFailure .
+  ceq [cong-case] : < REQ, S, case EX of CLSEQ end > = < LABEL, S', case EX' of CLSEQ end >
+    if < LABEL, S', EX' > := < REQ, S, EX > .
+
+  *** -------------------------------------------------------------------
+  *** Function calls
+  *** -------------------------------------------------------------------
+  *** The body of the function is evaluated in a fresh environment that
+  *** only binds the formal parameters.
+  ceq [call0] : < funcall(ME), S, FUNNAME() > = < tau, empty : S, begin EXSEQ end >
+    if EXSEQ := #get-function(FUNNAME, ME) .
+  ceq [call] : < funcall(ME), S, FUNNAME(GVALUE) > = < tau, ENV' : S, begin EXSEQ end >
+    if EXSEQ := #get-function(FUNNAME, ME) /\
+       ENV' := #init-env(#get-formal-args(FUNNAME, ME), GVALUE) .
+  *** the arguments are evaluated from left to right
+  ceq [cong-call] : < REQ, S, FUNNAME(EXSEQ) > = < LABEL, S', FUNNAME(GVALUES, EX', REST) >
+    if GVALUES * EX * REST := #getExp(EXSEQ) /\
+       < LABEL, S', EX' > := < REQ, S, EX > .
+  ceq [cong-remote-call] : < REQ, S, MODULENAME : FUNNAME(EXSEQ) >
+                         = < LABEL, S', MODULENAME : FUNNAME(GVALUES, EX', REST) >
+    if GVALUES * EX * REST := #getExp(EXSEQ) /\
+       < LABEL, S', EX' > := < REQ, S, EX > .
+
+  *** -------------------------------------------------------------------
+  *** Blocks and sequences
+  *** -------------------------------------------------------------------
+  *** a block whose whole body is another block: the environment of the
+  *** outer block is no longer needed (this keeps the stack bounded for
+  *** tail-recursive functions)
+  eq [begin-begin] : < req-gen, ENV : (ENV' : S), begin begin EXSEQ end end >
+                   = < tau, ENV : S, begin EXSEQ end > .
+  *** a block that evaluated to a value: pop its environment
+  eq [begin-end] : < req-gen, ENV : S, begin GVALUE end > = < tau, S, GVALUE > .
+  ceq [cong-begin] : < REQ, S, begin EXSEQ end > = < LABEL, S', begin EXSEQ' end >
+    if < LABEL, S', EXSEQ' > := < REQ, S, EXSEQ > .
+
+  *** in a sequence, a value is discarded and evaluation continues
+  eq [seq] : < req-gen, S, GVALUE, EXSEQ > = < tau, S, EXSEQ > .
+  ceq [cong-seq] : < REQ, S, EX, EXSEQ > = < LABEL, S', EX', EXSEQ >
+    if not (EX :: GroundValues) /\
+       < LABEL, S', EX' > := < REQ, S, EX > .
+endm

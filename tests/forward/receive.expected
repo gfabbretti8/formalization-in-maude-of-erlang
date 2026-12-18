@@ -1,0 +1,9 @@
+
+module loaded:
+< pid(0)| var("P")= atom("erlang"): atom("spawn")(atom("doreceive"),[]),var(
+    "P")! atom("hello"),var("P")! atom("world")>
+
+< pid(0)| atom("world")>
+< pid(1)| atom("got_world")>
+
+Bye.
