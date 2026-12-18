@@ -11,3 +11,12 @@ red in SEM_MATCH : #match(var("X"), eint(2), (var("X") |-> eint(2))) .
 red in SEM_MATCH : #match(var("X"), eint(3), (var("X") |-> eint(2))) .
 red in SEM_MATCH_ENTITY : #entityMatch(atom("a") -> eint(1) ; var("X") -> var("X") | atom("b") | empty) .
 red in SEM_MATCH_ENTITY : #entityMatch(atom("a") -> eint(1) ; atom("c") -> eint(2) | atom("b") | empty) .
+--- the anonymous variable _ matches anything and binds nothing, even twice
+red in SEM_MATCH : #match({var("_"), var("_")}, {eint(1), eint(2)}, empty) .
+--- guards: the first clause whose pattern matches and whose guard holds
+red in SEM_EQUATIONS : #entityMatch(var("X") when var("X") > eint(5) -> atom("big") ; var("X") -> atom("small") | eint(3) | empty) .
+red in SEM_EQUATIONS : #entityMatch(var("X") when var("X") > eint(5) -> atom("big") ; var("X") -> atom("small") | eint(7) | empty) .
+--- a guard that fails to evaluate (here: comparing an atom) does not hold
+red in SEM_EQUATIONS : #entityMatch(var("X") when var("X") > eint(5) -> atom("big") | atom("a") | empty) .
+--- a sequence of guards holds when all of them hold
+red in SEM_EQUATIONS : #entityMatch(var("X") when var("X") > eint(0), var("X") < eint(5) -> atom("ok") | eint(7) | empty) .

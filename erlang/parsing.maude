@@ -114,7 +114,7 @@ fmod PARSING-SYNTAX-DOWN is
          [ctor special(
             (id-hook('Bubble, '1 '1)
              op-hook('qidSymbol, '<Qids>, nil, 'Qid)
-             id-hook('Exclude, 'case 'of 'end '; '-> '`[ '`| '`] '< '> '`(`) '`. '`( '`) '`= '`- '`* )))
+             id-hook('Exclude, 'case 'of 'end 'when '; '-> '`[ '`| '`] '< '> '=< '>= '== '/= '`(`) '`. '`( '`) '`= '`- '`* )))
           format ('b 'o)] .
        none
        none
@@ -122,7 +122,8 @@ fmod PARSING-SYNTAX-DOWN is
      endm) .
 
   vars T T1 T2 T3 : Term .
-  var TERMS : TermList .
+  vars TERMS TERMS' : TermList .
+  var EX : Exp .
 
   *** Basic values ------------------------------------------------------
   op #downAtom : Term -> Atom [memo] .
@@ -141,8 +142,14 @@ fmod PARSING-SYNTAX-DOWN is
   eq #downProgram(T) = #downFunDefSeq(T) .
   eq #downFunDefSeq('__[T1, T2]) = #downFunDef(T1) #downFunDefSeq(T2) .
   eq #downFunDefSeq(T) = #downFunDef(T) [owise] .
-  eq #downFunDef('_`(`)->_.[T1, T2]) = #downExp(T1) () -> #downExpSeq(T2) . .
-  eq #downFunDef('_`(_`)->_.[T1, T2, T3]) = #downExp(T1) (#downExpSeq(T2)) -> #downExpSeq(T3) . .
+  eq #downFunDef('_.[T]) = #downFunClauseSeq(T) . .
+
+  op #downFunClauseSeq : Term -> FunClauseSeq [memo] .
+  eq #downFunClauseSeq('_;_[T1, T2]) = #downFunClauseSeq(T1) ; #downFunClauseSeq(T2) .
+  eq #downFunClauseSeq('_`(`)->_[T1, T2]) = #downExp(T1) () -> #downExpSeq(T2) .
+  eq #downFunClauseSeq('_`(_`)->_[T1, T2, T3]) = #downExp(T1) (#downExpSeq(T2)) -> #downExpSeq(T3) .
+  eq #downFunClauseSeq('_`(_`)when_->_[T1, T2, T3, T]) =
+    #downExp(T1) (#downExpSeq(T2)) when #downExpSeq(T3) -> #downExpSeq(T) .
 
   *** Sequences -----------------------------------------------------------
   op #downExpSeq : TermList -> ExpSeq .
@@ -165,13 +172,20 @@ fmod PARSING-SYNTAX-DOWN is
   eq #downExp('begin_end[T]) = begin #downExpSeq(T) end .
   *** lists
   eq #downExp('`[`].Nil) = [] .
-  eq #downExp('`[_`][T]) = [#downPattern(T)] .
-  eq #downExp('`[_|_`][T1, T2]) = [#downPattern(T1) | #downPattern(T2)] .
+  eq #downExp('`[_`]['_`,_[TERMS]]) = #downList(TERMS, []) .
+  eq #downExp('`[_`][T]) = [#downPattern(T)] [owise] .
+  eq #downExp('`[_|_`]['_`,_[TERMS], T2]) = #downList(TERMS, #downPattern(T2)) .
+  eq #downExp('`[_|_`][T1, T2]) = [#downPattern(T1) | #downPattern(T2)] [owise] .
   *** tuples
   eq #downExp('`{`}.GroundTuple) = {} .
   eq #downExp('`{_`}[T]) = {#downExpSeq(T)} .
   *** binary operators
   eq #downExp('_<_[T1, T2]) = #downExp(T1) < #downExp(T2) .
+  eq #downExp('_>_[T1, T2]) = #downExp(T1) > #downExp(T2) .
+  eq #downExp('_=<_[T1, T2]) = #downExp(T1) =< #downExp(T2) .
+  eq #downExp('_>=_[T1, T2]) = #downExp(T1) >= #downExp(T2) .
+  eq #downExp('_==_[T1, T2]) = #downExp(T1) == #downExp(T2) .
+  eq #downExp('_/=_[T1, T2]) = #downExp(T1) /= #downExp(T2) .
   eq #downExp('_*_[T1, T2]) = #downExp(T1) * #downExp(T2) .
   eq #downExp('_-_[T1, T2]) = #downExp(T1) - #downExp(T2) .
   eq #downExp('_+_[T1, T2]) = #downExp(T1) + #downExp(T2) .
@@ -188,11 +202,25 @@ fmod PARSING-SYNTAX-DOWN is
 
   eq #downPattern(T) = #downExp(T) .
 
+  *** [e1, ..., en | tail] is [e1 | [e2 | ... [en | tail]]]
+  op #downList : TermList Exp -> Exp .
+  eq #downList(TERMS, EX) = #downList'(#flatSeq(TERMS), EX) .
+  op #downList' : TermList Exp -> Exp .
+  eq #downList'((T1, T2, TERMS), EX) = [#downPattern(T1) | #downList'((T2, TERMS), EX)] .
+  eq #downList'(T1, EX) = [#downPattern(T1) | EX] .
+
+  *** the elements of a sequence, which may come as nested _,_
+  op #flatSeq : TermList -> TermList .
+  eq #flatSeq(empty) = empty .
+  eq #flatSeq(('_`,_[TERMS], TERMS')) = #flatSeq((TERMS, TERMS')) .
+  eq #flatSeq((T1, TERMS)) = (T1, #flatSeq(TERMS)) [owise] .
+
   *** Clauses -------------------------------------------------------------
   op #downClause : Term -> Clause [memo] .
   op #downClauseSeq : Term -> ClauseSeq [memo] .
 
   eq #downClause('_->_[T1, T2]) = #downPattern(T1) -> #downExpSeq(T2) .
+  eq #downClause('_when_->_[T1, T2, T3]) = #downPattern(T1) when #downExpSeq(T2) -> #downExpSeq(T3) .
   eq #downClauseSeq('_;_[T1, T2]) = #downClause(T1) ; #downClauseSeq(T2) .
   eq #downClauseSeq(T) = #downClause(T) [owise] .
 endfm

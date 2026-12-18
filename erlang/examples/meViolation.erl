@@ -3,8 +3,8 @@
        main() ->
            MePid = erlang : spawn( memanager , [] ),
            XPid = erlang : spawn(varmanager, [0]),
-           erlang : spawn(incrementer, [MePid | XPid]),
-           erlang : spawn(incrementer, [MePid | XPid]).
+           erlang : spawn(incrementer, [MePid, XPid]),
+           erlang : spawn(incrementer, [MePid, XPid]).
 
        memanager() ->
            receive

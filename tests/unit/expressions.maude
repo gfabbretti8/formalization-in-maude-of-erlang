@@ -23,3 +23,12 @@ red in SEM_EQUATIONS : < funcall(atom("f") ==> eint(1)), empty, atom("g")() > .
 --- parsing of arithmetic and calls
 parse in SYNTAX : var("X") - atom("f")(var("Y")) .
 parse in SYNTAX : eint(1) - eint(2) - eint(3) + eint(4) * eint(5) < eint(6) .
+--- comparisons
+red in SEM_EQUATIONS : < req-gen, empty, eint(3) >= eint(3) > .
+red in SEM_EQUATIONS : < req-gen, empty, eint(3) =< eint(2) > .
+red in SEM_EQUATIONS : < req-gen, empty, {atom("a"), eint(1)} == {atom("a"), eint(1)} > .
+red in SEM_EQUATIONS : < req-gen, empty, atom("a") /= atom("b") > .
+--- a function defined by clauses becomes a case on its arguments
+red in SEM_EQUATIONS : #extract-functions(atom("fact")(eint(0)) -> eint(1) ; atom("fact")(var("N")) when var("N") > eint(0) -> var("N") * atom("fact")(var("N") - eint(1)) .) .
+--- a single clause with distinct variables is kept as it is
+red in SEM_EQUATIONS : #extract-functions(atom("f")(var("X"), var("Y")) -> var("X") .) .

@@ -1,0 +1,12 @@
+
+module loaded:
+< pid(0)| var("Self")= atom("self")(),var("Numbers")=[eint(3)|[eint(-1)|[eint(
+    7)|[eint(0)|[]]]]],atom("erlang"): atom("spawn")(atom("producer"),[var(
+    "Self")|[var("Numbers")|[]]]),atom("collect")(atom("len")(var("Numbers")),[
+    ])>
+
+< pid(0)|[{atom("big"),eint(7),eint(5040)}|[{atom("small"),eint(3),eint(6)}|[
+    atom("skipped")|[atom("skipped")|[]]]]]>
+< pid(1)| atom("done")>
+
+Bye.

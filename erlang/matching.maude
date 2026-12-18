@@ -11,10 +11,11 @@
                         as variables occurring more than once in P, must be
                         bound to equal values.
       SEM_MATCH_ENTITY  #entityMatch selects the first clause of a case or
-                        receive whose pattern matches a given value.
+                        receive whose pattern matches a given value and
+                        whose guard, if any, holds.
 
-    Guards are not supported, hence matching never needs to evaluate
-    expressions and can be defined purely equationally.
+    Guards are evaluated by #guard-holds, which is declared here but
+    defined in normalisation.maude, since it uses the expression semantics.
 ***)
 
 mod SEM_MATCH is
@@ -38,11 +39,13 @@ mod SEM_MATCH is
   *** a failure is propagated
   eq #match(PATS, GVALUES, #nomatch) = #nomatch .
 
+  *** the anonymous variable _ matches anything and binds nothing
+  ceq #match(var("_"), GVALUE, ENV) = ENV if #single(GVALUE) .
   *** a variable is bound if it is fresh, and checked otherwise
   ceq #match(VAR, GVALUE, ENV) = insert(VAR, GVALUE, ENV)
-    if #single(GVALUE) /\ ENV[VAR] == undefined .
+    if VAR =/= var("_") /\ #single(GVALUE) /\ ENV[VAR] == undefined .
   ceq #match(VAR, GVALUE, ENV) = if ENV[VAR] == GVALUE then ENV else #nomatch fi
-    if #single(GVALUE) /\ ENV[VAR] =/= undefined .
+    if VAR =/= var("_") /\ #single(GVALUE) /\ ENV[VAR] =/= undefined .
 
   *** two identical ground values match without binding anything
   *** -- this covers [] and {} as well
@@ -85,13 +88,22 @@ mod SEM_MATCH_ENTITY is
   var CLSEQ : ClauseSeq .
   var PAT : Pattern .
   var BODY : ExpSeq .
+  var GUARD : NeExpSeq .
   var GVALUE : GroundValues .
   vars ENV ENV' : Env .
+
+  *** #guard-holds(G, ENV): the guard G evaluates to true in ENV
+  *** (equations in normalisation.maude)
+  op #guard-holds : NeExpSeq Env -> Bool .
 
   ceq #entityMatch(PAT -> BODY ; CLSEQ | GVALUE | ENV) = #entityMatchSuccess(BODY | ENV')
     if ENV' := #match(PAT, GVALUE, ENV) .
   ceq #entityMatch(PAT -> BODY | GVALUE | ENV) = #entityMatchSuccess(BODY | ENV')
     if ENV' := #match(PAT, GVALUE, ENV) .
+  ceq #entityMatch(PAT when GUARD -> BODY ; CLSEQ | GVALUE | ENV) = #entityMatchSuccess(BODY | ENV')
+    if ENV' := #match(PAT, GVALUE, ENV) /\ #guard-holds(GUARD, ENV') .
+  ceq #entityMatch(PAT when GUARD -> BODY | GVALUE | ENV) = #entityMatchSuccess(BODY | ENV')
+    if ENV' := #match(PAT, GVALUE, ENV) /\ #guard-holds(GUARD, ENV') .
   eq #entityMatch(CLAUSE ; CLSEQ | GVALUE | ENV) = #entityMatch(CLSEQ | GVALUE | ENV) [owise] .
   eq #entityMatch(CLAUSE | GVALUE | ENV) = #entityMatchFailure [owise] .
 endm

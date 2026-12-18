@@ -9,10 +9,14 @@
         f[X1, ..., Xn] ==> body  for a function with parameters X1 ... Xn
     which is stored in the  mod-env:  attribute of each process.
     Functions are identified by their name only (no arity overloading).
+    A function defined by several clauses, or with patterns or guards in
+    its parameters, is turned into a function whose body is a case on the
+    tuple of its arguments (see #extract-functions).
 ***)
 
 fmod SEM_MODENV is
   protecting SYNTAX .
+  protecting CONVERSION .
 
   sorts ModEnvMap ModEnv .
   subsort ModEnvMap < ModEnv .
@@ -28,12 +32,73 @@ fmod SEM_MODENV is
   var FNAME : Atom .
   var ME : ModEnv .
   var ARGS : Args .
+  var FCL : FunClause .
+  var FCLS : FunClauseSeq .
+  var GUARD : NeExpSeq .
+  vars PAT PAT' : Pattern .
+  var VAR : Var .
+  var VS : VarSet .
+  var REST : ExpSeq .
+  vars K N : Nat .
 
   *** builds the module environment of a program
   op #extract-functions : FunDefSeq -> ModEnv .
   eq #extract-functions(FDEF FDLIST) = #extract-functions(FDEF), #extract-functions(FDLIST) .
   eq #extract-functions(FNAME () -> FUNBODY .) = FNAME ==> FUNBODY .
-  eq #extract-functions(FNAME (ARGS) -> FUNBODY .) = FNAME[ARGS] ==> FUNBODY .
+  eq #extract-functions(FNAME () -> FUNBODY ; FCLS .) = FNAME ==> FUNBODY .
+  *** a single clause whose parameters are distinct variables
+  ceq #extract-functions(FNAME (ARGS) -> FUNBODY .) = FNAME[ARGS] ==> FUNBODY
+    if #distinct-vars(ARGS, none) .
+  *** otherwise (several clauses, patterns, guards) the function becomes
+  ***   f(#1, ..., #n) -> case {#1, ..., #n} of {P1} [when G1] -> B1 ; ... end
+  *** so that its clauses are selected like those of a case: if none
+  *** applies, the process crashes (Erlang's function_clause error)
+  eq #extract-functions(FNAME (ARGS) -> FUNBODY ; FCLS .)
+    = FNAME[#params(#arity(ARGS))] ==> case {#params(#arity(ARGS))} of #clauses(FNAME (ARGS) -> FUNBODY ; FCLS) end .
+  eq #extract-functions(FNAME (ARGS) when GUARD -> FUNBODY .)
+    = FNAME[#params(#arity(ARGS))] ==> case {#params(#arity(ARGS))} of #clauses(FNAME (ARGS) when GUARD -> FUNBODY) end .
+  eq #extract-functions(FNAME (ARGS) when GUARD -> FUNBODY ; FCLS .)
+    = FNAME[#params(#arity(ARGS))] ==> case {#params(#arity(ARGS))} of #clauses(FNAME (ARGS) when GUARD -> FUNBODY ; FCLS) end .
+  eq #extract-functions(FNAME (ARGS) -> FUNBODY .)
+    = FNAME[#params(#arity(ARGS))] ==> case {#params(#arity(ARGS))} of #clauses(FNAME (ARGS) -> FUNBODY) end [owise] .
+
+  op #clauses : FunClauseSeq -> ClauseSeq .
+  eq #clauses(FCL ; FCLS) = #clauses(FCL) ; #clauses(FCLS) .
+  eq #clauses(FNAME (ARGS) -> FUNBODY) = {ARGS} -> FUNBODY .
+  eq #clauses(FNAME (ARGS) when GUARD -> FUNBODY) = {ARGS} when GUARD -> FUNBODY .
+
+  *** the number of parameters
+  op #arity : ExpSeq -> Nat .
+  ceq #arity((PAT, REST)) = 1 + #arity(REST) if #one(PAT) .
+  eq #arity(nil) = 0 .
+
+  *** not a sequence of two or more values (ground sequences are patterns)
+  op #one : ExpSeq -> Bool .
+  eq #one((PAT, PAT', REST)) = false .
+  eq #one(REST) = true [owise] .
+
+  *** the formal parameters #1, ..., #n of a function defined by clauses
+  op #params : Nat -> Args .
+  eq #params(N) = #params(1, N) .   *** N >= 1
+  op #params : Nat Nat -> Args .
+  ceq #params(K, N) = var("#" + string(K, 10)) if K >= N .
+  ceq #params(K, N) = var("#" + string(K, 10)), #params(K + 1, N) if K < N .
+
+  *** the arguments are distinct variables, other than _
+  op #distinct-vars : ExpSeq VarSet -> Bool .
+  eq #distinct-vars(nil, VS) = true .
+  eq #distinct-vars((VAR, REST), VS)
+    = VAR =/= var("_") and not (VAR in VS) and #distinct-vars(REST, (VAR ; VS)) .
+  eq #distinct-vars(REST, VS) = false [owise] .
+  *** (a sequence of ground values is not made of variables)
+
+  sort VarSet .
+  subsort Var < VarSet .
+  op none : -> VarSet [ctor] .
+  op _;_ : VarSet VarSet -> VarSet [ctor assoc comm id: none] .
+  op _in_ : Var VarSet -> Bool .
+  eq VAR in (VAR ; VS) = true .
+  eq VAR in VS = false [owise] .
 
   *** the body of a function; the operators are partial (~>): if the
   *** function does not exist the term does not reduce to a NeExpSeq

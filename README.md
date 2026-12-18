@@ -113,16 +113,19 @@ The semantics has two layers, as in the paper:
 
 ### Supported fragment
 
-Modules with function definitions (several clauses, no guards), variables,
-atoms, integers with `+ - * <`, tuples, lists written as `[]` and `[H | T]`,
-pattern matching `P = E`, `case`, function calls (local and
-`erlang:spawn/2`, `self/0`), `!`, `receive` (without `after`).
+Function definitions with several clauses, patterns and guards
+(`f(0) -> 1 ; f(N) when N > 0 -> ...`), variables (including `_`), atoms,
+integers with `+ - *` and the comparisons `< > =< >= == /=`, tuples, lists
+(`[]`, `[a, b, c]`, `[H | T]`), pattern matching `P = E`, `case` and
+`receive` with guards, function calls (local, `erlang:spawn/2` with the
+arguments given as a list, `self/0`), `!`.
 
-Not supported: guards, `if`, `fun`s, list literals with several elements
-(`[a, b]`, write `[a | [b]]`), `_`, strings, `after`, links/monitors.  Clause
-bodies are evaluated in their own scope: bindings made inside a `case` or
-`receive` clause are not visible after it.  A failing match makes the
-process crash (`#crashed`), as an uncaught `badmatch` would.
+Not supported: `if`, `fun`s, `andalso`/`orelse`, `;` between guards,
+strings, floats, `after`.  Clause bodies are evaluated in their own scope:
+bindings made inside a `case` or `receive` clause are not visible after it.
+A failing match makes the process crash (`#crashed`), as an uncaught
+`badmatch` would; so does a call that matches no clause of a function
+(`function_clause`).  `examples/guards.erl` shows the sequential features.
 
 
 ## The reversible semantics

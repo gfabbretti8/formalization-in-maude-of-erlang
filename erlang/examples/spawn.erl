@@ -5,7 +5,7 @@
   start() ->
     erlang : spawn(zero, []),
     erlang : spawn(one, [1]),
-    erlang : spawn(two, [1 | 2]),
+    erlang : spawn(two, [1, 2]),
     ok .
 
   zero() -> done .

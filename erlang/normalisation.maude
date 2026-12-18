@@ -48,6 +48,7 @@ mod SEM_NORMALISATION is
   var CLSEQ : ClauseSeq .
   var ME : ModEnv .
   vars INT INT' : Int .
+  var CONF : ExpConf .
 
   *** -------------------------------------------------------------------
   *** Variables
@@ -73,8 +74,15 @@ mod SEM_NORMALISATION is
   eq [plus] : < req-gen, S, eint(INT) + eint(INT') > = < tau, S, eint(INT + INT') > .
   eq [minus] : < req-gen, S, eint(INT) - eint(INT') > = < tau, S, eint(INT - INT') > .
   eq [mult] : < req-gen, S, eint(INT) * eint(INT') > = < tau, S, eint(INT * INT') > .
-  eq [less] : < req-gen, S, eint(INT) < eint(INT') >
-    = < tau, S, if INT < INT' then atom("true") else atom("false") fi > .
+  eq [less] : < req-gen, S, eint(INT) < eint(INT') > = < tau, S, #bool(INT < INT') > .
+  eq [greater] : < req-gen, S, eint(INT) > eint(INT') > = < tau, S, #bool(INT > INT') > .
+  eq [less-eq] : < req-gen, S, eint(INT) =< eint(INT') > = < tau, S, #bool(INT <= INT') > .
+  eq [greater-eq] : < req-gen, S, eint(INT) >= eint(INT') > = < tau, S, #bool(INT >= INT') > .
+  *** equality is structural, on any (single) values
+  ceq [equal] : < req-gen, S, GVALUE == GVALUE' > = < tau, S, #bool(GVALUE == GVALUE') >
+    if #single(GVALUE) /\ #single(GVALUE') .
+  ceq [different] : < req-gen, S, GVALUE /= GVALUE' > = < tau, S, #bool(GVALUE =/= GVALUE') >
+    if #single(GVALUE) /\ #single(GVALUE') .
 
   *** the left operand is evaluated first, then the right one
   ceq [cong-plus-l] : < REQ, S, EX1 + EX2 > = < LABEL, S', EX' + EX2 >
@@ -93,6 +101,30 @@ mod SEM_NORMALISATION is
     if < LABEL, S', EX' > := < REQ, S, EX1 > .
   ceq [cong-less-r] : < REQ, S, GVALUE < EX2 > = < LABEL, S', GVALUE < EX' >
     if < LABEL, S', EX' > := < REQ, S, EX2 > .
+  ceq [cong-greater-l] : < REQ, S, EX1 > EX2 > = < LABEL, S', EX' > EX2 >
+    if < LABEL, S', EX' > := < REQ, S, EX1 > .
+  ceq [cong-greater-r] : < REQ, S, GVALUE > EX2 > = < LABEL, S', GVALUE > EX' >
+    if < LABEL, S', EX' > := < REQ, S, EX2 > .
+  ceq [cong-less-eq-l] : < REQ, S, EX1 =< EX2 > = < LABEL, S', EX' =< EX2 >
+    if < LABEL, S', EX' > := < REQ, S, EX1 > .
+  ceq [cong-less-eq-r] : < REQ, S, GVALUE =< EX2 > = < LABEL, S', GVALUE =< EX' >
+    if < LABEL, S', EX' > := < REQ, S, EX2 > .
+  ceq [cong-greater-eq-l] : < REQ, S, EX1 >= EX2 > = < LABEL, S', EX' >= EX2 >
+    if < LABEL, S', EX' > := < REQ, S, EX1 > .
+  ceq [cong-greater-eq-r] : < REQ, S, GVALUE >= EX2 > = < LABEL, S', GVALUE >= EX' >
+    if < LABEL, S', EX' > := < REQ, S, EX2 > .
+  ceq [cong-equal-l] : < REQ, S, EX1 == EX2 > = < LABEL, S', EX' == EX2 >
+    if < LABEL, S', EX' > := < REQ, S, EX1 > .
+  ceq [cong-equal-r] : < REQ, S, GVALUE == EX2 > = < LABEL, S', GVALUE == EX' >
+    if < LABEL, S', EX' > := < REQ, S, EX2 > .
+  ceq [cong-different-l] : < REQ, S, EX1 /= EX2 > = < LABEL, S', EX' /= EX2 >
+    if < LABEL, S', EX' > := < REQ, S, EX1 > .
+  ceq [cong-different-r] : < REQ, S, GVALUE /= EX2 > = < LABEL, S', GVALUE /= EX' >
+    if < LABEL, S', EX' > := < REQ, S, EX2 > .
+
+  op #bool : Bool -> Atom .
+  eq #bool(true) = atom("true") .
+  eq #bool(false) = atom("false") .
 
   *** -------------------------------------------------------------------
   *** Lists and tuples (elements are evaluated from left to right)
@@ -117,6 +149,25 @@ mod SEM_NORMALISATION is
     if ENV : S' := S /\ #entityMatch(CLSEQ | GVALUE | ENV) == #entityMatchFailure .
   ceq [cong-case] : < REQ, S, case EX of CLSEQ end > = < LABEL, S', case EX' of CLSEQ end >
     if < LABEL, S', EX' > := < REQ, S, EX > .
+
+  *** -------------------------------------------------------------------
+  *** Guards (used by #entityMatch, see matching.maude)
+  *** -------------------------------------------------------------------
+  *** A guard is a sequence of expressions that must all evaluate to true.
+  *** They are evaluated with the local steps of this module, in the
+  *** environment extended by the match; a guard that crashes, does not
+  *** evaluate to true, or calls a function (which needs a funcall step)
+  *** does not hold.
+  ceq #guard-holds((EX, EXSEQ), ENV) = #guard-holds(EX, ENV) and #guard-holds(EXSEQ, ENV)
+    if #single(EX) .
+  eq #guard-holds(EX, ENV) = #guard-value(< req-gen, ENV, EX >) .
+
+  op #guard-value : ExpConf -> Bool .
+  eq #guard-value(< LABEL, S, GVALUE >) = GVALUE == atom("true") .
+  eq #guard-value(< req-gen, S, GVALUE >) = GVALUE == atom("true") .
+  ceq #guard-value(< tau, S, EXSEQ >) = #guard-value(< req-gen, S, EXSEQ >)
+    if not (EXSEQ :: GroundValues) .
+  eq #guard-value(CONF) = false [owise] .
 
   *** -------------------------------------------------------------------
   *** Function calls

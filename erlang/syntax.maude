@@ -28,17 +28,26 @@
       sequences        e1, e2, ..., en
       blocks           begin e1, ..., en end
       lists            []   [e]   [e1 | e2]
+                       ([e1, ..., en] and [e1, ..., en | e] are read as
+                       nested [_|_], see parsing.maude)
       tuples           {}   {e1, ..., en}
-      arithmetic       e1 + e2   e1 - e2   e1 * e2   e1 < e2
-      pattern matching p = e
-      case             case e of p1 -> b1 ; ... ; pn -> bn end
+      arithmetic       e1 + e2   e1 - e2   e1 * e2
+      comparison       e1 < e2   e1 > e2   e1 =< e2   e1 >= e2
+                       e1 == e2   e1 /= e2
+      pattern matching p = e        (the variable _ matches anything)
+      case             case e of c1 ; ... ; cn end
+      receive          receive c1 ; ... ; cn end
+                       where a clause ci is  p -> b  or  p when g -> b ,
+                       and a guard g is a sequence of expressions (g1, g2
+                       holds iff both g1 and g2 evaluate to true)
       function calls   f()   f(e1, ..., en)   m : f(e1, ..., en)
       send             e1 ! e2
-      receive          receive p1 -> b1 ; ... ; pn -> bn end
+      functions        f(p1, ..., pn) [when g] -> b ; f(...) -> b' ; ... .
+                       several clauses, with patterns and guards
 
-    Guards, `if`, funs (closures), floats, strings and timeouts are not
-    supported.  Processes are created with  erlang : spawn(f, [a1 | a2])
-    where the arguments are given as a list (see corebib.maude).
+    `if`, funs (closures), floats, strings and timeouts are not supported.
+    Processes are created with  erlang : spawn(f, [a1, ..., an])
+    (see corebib.maude).
 ***)
 
 fmod SYNTAX-COMMON is
@@ -114,15 +123,21 @@ fmod SYNTAX-COMMON is
   sort BinOp .
   subsort BinOp < Exp .
 
-  sorts Leq Mult Minus Plus Match .
-  subsorts Leq Mult Minus Plus Match < Exp BinOp .
+  sorts Leq Mult Minus Plus Match Comparison .
+  subsorts Leq Mult Minus Plus Match Comparison < Exp BinOp .
 
-  *** * binds tighter than + and -, which bind tighter than < ;
-  *** all of them associate to the left
+  *** * binds tighter than + and -, which bind tighter than comparisons;
+  *** arithmetic operators associate to the left, comparisons do not
+  *** associate (as in Erlang)
   op _*_ : Exp Exp -> Mult [ctor prec 13 gather (E e)] .
   op _+_ : Exp Exp -> Plus [ctor prec 15 gather (E e)] .
   op _-_ : Exp Exp -> Minus [ctor prec 15 gather (E e)] .
   op _<_ : Exp Exp -> Leq [ctor prec 17 gather (e e)] .
+  op _>_ : Exp Exp -> Comparison [ctor prec 17 gather (e e)] .
+  op _=<_ : Exp Exp -> Comparison [ctor prec 17 gather (e e)] .
+  op _>=_ : Exp Exp -> Comparison [ctor prec 17 gather (e e)] .
+  op _==_ : Exp Exp -> Comparison [ctor prec 17 gather (e e)] .
+  op _/=_ : Exp Exp -> Comparison [ctor prec 17 gather (e e)] .
   op _=_ : Pattern Exp -> Match [ctor prec 35 format (o o m! o)] .
 
   *** ---------------------------------------------------------------
@@ -132,6 +147,7 @@ fmod SYNTAX-COMMON is
   subsort Clause < ClauseSeq .
 
   op _->_ : Pattern ExpSeq -> Clause [ctor prec 51 format (o m! o o)] .
+  op _when_->_ : Pattern NeExpSeq ExpSeq -> Clause [ctor prec 51 format (o m! o m! o o)] .
   op _;_ : ClauseSeq ClauseSeq -> ClauseSeq [ctor assoc prec 52 format (o o m! o)] .
 
   sort Case .
@@ -165,15 +181,22 @@ fmod SYNTAX-COMMON is
   op #empty : -> Args .
   op _,_ : Args Args -> Args [ctor id: nil assoc prec 30 format (o m! o o)] .
 
-  op _()->_. : FunName NeExpSeq -> FunDef [ctor prec 70 format (o m! m! m! o m! o)] .
-  op _(_)->_. : FunName Args NeExpSeq -> FunDef [ctor prec 70 format (o m! o m! m! o m! o)] .
+  *** a function definition is a sequence of clauses ended by a dot;
+  *** all the clauses must define the same function, with the same arity
+  sorts FunClause FunClauseSeq .
+  subsort FunClause < FunClauseSeq .
+  op _()->_ : FunName NeExpSeq -> FunClause [ctor prec 65] .
+  op _(_)->_ : FunName Args NeExpSeq -> FunClause [ctor prec 65] .
+  op _(_)when_->_ : FunName Args NeExpSeq NeExpSeq -> FunClause [ctor prec 65] .
+  op _;_ : FunClauseSeq FunClauseSeq -> FunClauseSeq [ctor assoc prec 68 format (o o ni o)] .
+  op _. : FunClauseSeq -> FunDef [ctor prec 70 format (o m! o)] .
   op __ : FunDefSeq FunDefSeq -> FunDefSeq [ctor assoc prec 71 format (o o o)] .
 
   *** the function (and module) position only accepts atomic expressions,
   *** so that  X - f(Y)  is read as  X - (f(Y))
   op _() : Exp -> FunCall [ctor prec 10 gather (e) format (o m! m! o)] .
-  op _(_) : Exp Args -> FunCall [ctor prec 10 gather (e &) format (o m! o m! o)] .
-  op _:_(_) : Exp Exp Args -> FunCall [ctor prec 10 gather (e e &) format (o o m! m! o m! o)] .
+  op _(_) : Exp NeExpSeq -> FunCall [ctor prec 10 gather (e &) format (o m! o m! o)] .
+  op _:_(_) : Exp Exp NeExpSeq -> FunCall [ctor prec 10 gather (e e &) format (o o m! m! o m! o)] .
 
   *** A program is a sequence of function definitions.
   sort Program .
@@ -201,4 +224,9 @@ fmod PARSING-SYNTAX is
   subsort Token < NeTokenList .
   subsort NeTokenList Token < Atom ErlInt Var .
   op _,_ : NeTokenList NeTokenList -> NeTokenList [ctor id: nil assoc prec 65 format (o m! o o)] .
+
+  *** List literals with several elements, only used when parsing: the
+  *** #down functions turn them into nested [_|_] (see parsing.maude).
+  op [_] : NeExpSeq -> List [ctor prec 15 format (m! o m! o)] .
+  op [_|_] : NeExpSeq Exp -> List [ctor prec 20 format (m! o m! o m! o)] .
 endfm
