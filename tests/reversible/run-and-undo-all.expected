@@ -2,9 +2,9 @@
 module loaded:
 < pid(0)| var("MePid")= atom("erlang"): atom("spawn")(atom("memanager"),[]),
     var("XPid")= atom("erlang"): atom("spawn")(atom("varmanager"),[eint(0)]),
-    atom("erlang"): atom("spawn")(atom("incrementer"),[var("MePid")| var(
-    "XPid")]),atom("erlang"): atom("spawn")(atom("incrementer"),[var("MePid")|
-    var("XPid")])> * key 1
+    atom("erlang"): atom("spawn")(atom("incrementer"),[var("MePid")|[var(
+    "XPid")|[]]]),atom("erlang"): atom("spawn")(atom("incrementer"),[var(
+    "MePid")|[var("XPid")|[]]])> * key 1
 
 < pid(0)| eint(4)> * key(1 2 2 2 0)
 < pid(1)| begin receive[atom("request")| var("Pid")]-> var("Pid")! atom(
@@ -237,15 +237,15 @@ history:
 rolled back 107 steps:
 < pid(0)| var("MePid")= atom("erlang"): atom("spawn")(atom("memanager"),[]),
     var("XPid")= atom("erlang"): atom("spawn")(atom("varmanager"),[eint(0)]),
-    atom("erlang"): atom("spawn")(atom("incrementer"),[var("MePid")| var(
-    "XPid")]),atom("erlang"): atom("spawn")(atom("incrementer"),[var("MePid")|
-    var("XPid")])> * key 1
+    atom("erlang"): atom("spawn")(atom("incrementer"),[var("MePid")|[var(
+    "XPid")|[]]]),atom("erlang"): atom("spawn")(atom("incrementer"),[var(
+    "MePid")|[var("XPid")|[]]])> * key 1
 
 rolled back 0 steps:
 < pid(0)| var("MePid")= atom("erlang"): atom("spawn")(atom("memanager"),[]),
     var("XPid")= atom("erlang"): atom("spawn")(atom("varmanager"),[eint(0)]),
-    atom("erlang"): atom("spawn")(atom("incrementer"),[var("MePid")| var(
-    "XPid")]),atom("erlang"): atom("spawn")(atom("incrementer"),[var("MePid")|
-    var("XPid")])> * key 1
+    atom("erlang"): atom("spawn")(atom("incrementer"),[var("MePid")|[var(
+    "XPid")|[]]]),atom("erlang"): atom("spawn")(atom("incrementer"),[var(
+    "MePid")|[var("XPid")|[]]])> * key 1
 
 Bye.

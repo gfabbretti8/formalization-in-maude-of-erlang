@@ -3,8 +3,8 @@
 
        main() ->
                Main = self(),
-               erlang : spawn (agent, [1 | Main]),
-               erlang : spawn (agent, [2 | Main]),
+               erlang : spawn(agent, [1, Main]),
+               erlang : spawn(agent, [2, Main]),
                seats(3).
 
        seats(Num) ->

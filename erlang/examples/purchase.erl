@@ -2,8 +2,8 @@
 
 
        main() ->
-               Pid = erlang : spawn(asynchand, [2 | self()]),
-               erlang : spawn(checkcredit, [15 | Pid]),
+               Pid = erlang : spawn(asynchand, [2, self()]),
+               erlang : spawn(checkcredit, [15, Pid]),
                erlang : spawn(checkaddress, [Pid]),
                erlang : spawn(checkitem, [Pid]),
                receive

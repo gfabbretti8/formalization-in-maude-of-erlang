@@ -2,10 +2,10 @@
 module loaded:
 < pid(0)| var("MePid")= atom("erlang"): atom("spawn")(atom("meManager"),[]),
     var("APid")= atom("erlang"): atom("spawn")(atom("accountManager"),[eint(
-    0)]),atom("erlang"): atom("spawn")(atom("deposit"),[var("MePid")| var(
-    "APid")]),atom("erlang"): atom("spawn")(atom("deposit"),[var("MePid")| var(
-    "APid")]),atom("erlang"): atom("spawn")(atom("checkBalance"),[var("MePid")|
-    var("APid")])>
+    0)]),atom("erlang"): atom("spawn")(atom("deposit"),[var("MePid")|[var(
+    "APid")|[]]]),atom("erlang"): atom("spawn")(atom("deposit"),[var("MePid")|[
+    var("APid")|[]]]),atom("erlang"): atom("spawn")(atom("checkBalance"),[var(
+    "MePid")|[var("APid")|[]]])>
 
 < pid(0)| eint(5)>
 < pid(1)| begin receive{atom("requestMe"),var("Pid")}-> var("Pid")! atom(

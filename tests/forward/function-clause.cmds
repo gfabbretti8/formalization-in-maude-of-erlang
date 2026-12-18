@@ -1,0 +1,2 @@
+load examples/function-clause.erl
+(fwd-step)

@@ -13,11 +13,16 @@ fmod HELP-SYNTAX is
   vars GVALUES EXSEQ : ExpSeq .
 
   *** #flatten-list turns the list used to pass the arguments of a spawn
-  *** into a sequence of arguments:  [a | [b | c]]  becomes  a, b, c .
+  *** into a sequence of arguments:  [a, b, c] = [a | [b | [c | []]]]
+  *** becomes  a, b, c .  The elements are not flattened: a list argument
+  *** stays a list.  [] is kept for a function without arguments (see
+  *** #init-env).
   op #flatten-list : List -> ExpSeq .
   eq #flatten-list([]) = [] .
   eq #flatten-list([EX]) = EX .
-  eq #flatten-list([EX | NEEXSEQ]) = EX, #flatten-list(NEEXSEQ) .
+  eq #flatten-list([EX | []]) = EX .
+  ceq #flatten-list([EX | NEEXSEQ]) = EX, #flatten-list(NEEXSEQ) if NEEXSEQ =/= [] .
+  *** an improper list [a | b] gives the arguments a, b
   eq #flatten-list(EX) = EX [owise] .
 
   *** #getExp splits a sequence of expressions  v1, ..., vk, e, rest  where

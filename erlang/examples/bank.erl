@@ -3,9 +3,9 @@
   main() ->
           MePid = erlang : spawn(meManager,[]),
           APid = erlang : spawn(accountManager,[0]),
-          erlang : spawn(deposit,[MePid | APid]),
-          erlang : spawn(deposit,[MePid | APid]),
-          erlang : spawn(checkBalance,[MePid | APid]) .
+          erlang : spawn(deposit, [MePid, APid]),
+          erlang : spawn(deposit, [MePid, APid]),
+          erlang : spawn(checkBalance, [MePid, APid]) .
 
   meManager() ->
     receive {requestMe,Pid} -> Pid ! grantMe end,
