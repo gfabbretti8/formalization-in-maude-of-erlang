@@ -1,0 +1,12 @@
+
+module loaded:
+< pid(0)| atom("erlang"): atom("spawn")(atom("zero"),[]),atom("erlang"): atom(
+    "spawn")(atom("one"),[eint(1)]),atom("erlang"): atom("spawn")(atom("two"),[
+    eint(1)| eint(2)]),atom("ok")>
+
+< pid(0)| atom("ok")>
+< pid(1)| atom("done")>
+< pid(2)| eint(2)>
+< pid(3)| eint(3)>
+
+Bye.

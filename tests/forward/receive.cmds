@@ -1,0 +1,2 @@
+load examples/receive.erl
+(fwd-step)

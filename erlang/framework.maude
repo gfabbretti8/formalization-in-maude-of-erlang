@@ -1,0 +1,16 @@
+***(
+    FRAMEWORK.MAUDE
+
+    Entry point of the (non-reversible) semantics of Erlang:
+
+        maude framework.maude
+
+    then load a program, e.g.  load examples/purchase.erl , and use the
+    commands described in loop.maude.
+***)
+
+load base.maude .        *** syntax, entities, expression level
+load system.maude .      *** system level: module SYSTEM
+load rew-rules.maude .   *** system level: module TRANSITIONS
+load print.maude .       *** user interface
+load loop.maude .

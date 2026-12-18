@@ -1,0 +1,66 @@
+***(
+    PRINT.MAUDE
+
+    Pretty printing of reversible systems: first the processes and the
+    messages, each with its key, then the history, i.e. the memories:
+
+        < pid(0) | ... > * key(2 1)
+        ...
+        history:
+          sys-send   key(1) -> key(2 1) key(3 1)
+
+    meaning that the step sys-send consumed the entity with key(1) and
+    produced the entities with keys key(2 1) and key(3 1).  The keys are
+    the arguments of the command roll (see loop.maude).
+***)
+
+mod PRETTY_PRINT is
+  protecting QID-LIST .
+  protecting META-LEVEL .
+  protecting SYSTEM .
+
+  op #pretty-print-sys : Sys -> QidList .
+  op #pp-entities : Sys -> QidList .
+  op #pp-memories : Sys -> QidList .
+  op #pp-keys : Sys -> QidList .
+  op #pp-key : Key -> QidList .
+
+  var E : Entity .
+  vars S I C : Sys .
+  var EXSEQ : ExpSeq .
+  vars P P' : Pid .
+  var MSG : GroundValues .
+  var INT : Int .
+  var ASET : AttributeSet .
+  var K : Key .
+  var M : Memory .
+  var Q : Qid .
+  var L : NatList .
+
+  eq #pretty-print-sys(S)
+    = #pp-entities(S)
+      (if #pp-memories(S) == nil then nil else 'history: '\n #pp-memories(S) fi) .
+
+  eq #pp-key(K) = metaPrettyPrint(['SYSTEM], upTerm(K)) .
+
+  *** entities ------------------------------------------------------
+  eq #pp-entities(#empty-system) = nil .
+  eq #pp-entities(< P | exp: EXSEQ, ASET > * K || S)
+    = '< metaPrettyPrint(['SEM_PROCESS], upTerm(P)) '|
+      metaPrettyPrint(['SEM_PROCESS], upTerm(EXSEQ)) '> '* #pp-key(K) '\n #pp-entities(S) .
+  eq #pp-entities(< sender: P, receiver: P', payload: MSG > * K || S)
+    = '< 'message 'from metaPrettyPrint(['SEM_MESSAGE], upTerm(P))
+      'to metaPrettyPrint(['SEM_MESSAGE], upTerm(P')) ': metaPrettyPrint(['SEM_MESSAGE], upTerm(MSG))
+      '> '* #pp-key(K) '\n #pp-entities(S) .
+  eq #pp-entities(S) = nil [owise] .   *** only memories and the pid generator are left
+
+  *** memories --------------------------------------------------------
+  eq #pp-memories(#empty-system) = nil .
+  eq #pp-memories([Q x L ; I ; C] || S)
+    = '\s '\s Q #pp-keys(I) '-> #pp-keys(C) '\n #pp-memories(S) .
+  eq #pp-memories(S) = nil [owise] .
+
+  eq #pp-keys(#empty-system) = nil .
+  eq #pp-keys(E * K || S) = #pp-key(K) '\s #pp-keys(S) .
+  eq #pp-keys(@: K || S) = #pp-key(K) '\s #pp-keys(S) .
+endm

@@ -1,0 +1,204 @@
+***(
+    SYNTAX.MAUDE
+
+    Abstract syntax of the (sequential and concurrent) fragment of Erlang
+    supported by the formalization.
+
+    The syntax is split in three modules:
+
+      * SYNTAX-COMMON   the constructors of expressions, patterns, clauses and
+                        function definitions, independent of how atoms,
+                        variables and integers are represented;
+      * SYNTAX          fixes the representation of the basic values:
+                          var("X")   an Erlang variable  X
+                          atom("a")  an Erlang atom      a
+                          eint(42)   an Erlang integer   42
+      * PARSING-SYNTAX  adds the sort Token, used only when parsing the
+                        concrete syntax of a program typed in the Maude loop
+                        (see parsing.maude).
+
+    A value is "ground" when it does not contain variables nor expressions
+    that still have to be evaluated: the sort GroundValues collects atoms,
+    integers, and lists/tuples of ground values.  Note that, for historical
+    reasons, GroundValues is also closed under the sequence operator _,_ so
+    that the arguments of a function call, once evaluated, are of sort
+    GroundValues as well.
+
+    Supported constructs:
+      sequences        e1, e2, ..., en
+      blocks           begin e1, ..., en end
+      lists            []   [e]   [e1 | e2]
+      tuples           {}   {e1, ..., en}
+      arithmetic       e1 + e2   e1 - e2   e1 * e2   e1 < e2
+      pattern matching p = e
+      case             case e of p1 -> b1 ; ... ; pn -> bn end
+      function calls   f()   f(e1, ..., en)   m : f(e1, ..., en)
+      send             e1 ! e2
+      receive          receive p1 -> b1 ; ... ; pn -> bn end
+
+    Guards, `if`, funs (closures), floats, strings and timeouts are not
+    supported.  Processes are created with  erlang : spawn(f, [a1 | a2])
+    where the arguments are given as a list (see corebib.maude).
+***)
+
+fmod SYNTAX-COMMON is
+  protecting QID .
+
+  sorts Exp ExpSeq NeExpSeq .
+  subsorts Exp < NeExpSeq < ExpSeq .
+
+  *** ---------------------------------------------------------------
+  *** Sequences of expressions:  e1, e2, ..., en
+  *** ---------------------------------------------------------------
+  op nil : -> ExpSeq [ctor] .
+  op _,_ : ExpSeq ExpSeq -> ExpSeq [ctor id: nil assoc prec 51 format (o m! o o)] .
+  op _,_ : NeExpSeq ExpSeq -> NeExpSeq [ditto] .
+  op _,_ : ExpSeq NeExpSeq -> NeExpSeq [ditto] .
+
+  op begin_end : NeExpSeq -> Exp [ctor prec 35 format (o m! o m!)] .
+
+  *** Special expressions: #crashed is the expression of a process that
+  *** raised an error (e.g. a failed match).  #bottom is kept for
+  *** compatibility with the parser and is not used by the semantics.
+  op #bottom : -> Exp .
+  op #crashed : -> Exp .
+
+  *** ---------------------------------------------------------------
+  *** Basic values and patterns
+  *** ---------------------------------------------------------------
+  sorts Atom ErlInt Var .
+  sort GroundValues .
+  subsorts Atom ErlInt < GroundValues .
+
+  sort Pattern .
+  subsorts GroundValues Var < Pattern .
+  subsort Pattern < Exp .
+  subsort Var < Exp .
+
+  subsort GroundValues < NeExpSeq .
+  subsort GroundValues < ExpSeq .
+  op _,_ : GroundValues GroundValues -> GroundValues [ctor id: nil assoc prec 51 format (o m! o o)] .
+
+  *** ---------------------------------------------------------------
+  *** Lists
+  *** ---------------------------------------------------------------
+  sorts List ListOfGroundValues ListOfPatterns Nil .
+  subsort Nil < List ListOfGroundValues .
+  subsort List < Exp Pattern .
+  subsort ListOfGroundValues < GroundValues .
+  subsort ListOfGroundValues < List .
+
+  op [] : -> Nil [ctor] .
+  op [_] : Exp -> List [ctor prec 15 format (m! o m! o)] .
+  op [_|_] : Exp Exp -> List [ctor prec 20 format (m! o m! o m! o)] .
+  op [_] : GroundValues -> ListOfGroundValues [ctor prec 15 format (m! o m! o)] .
+  op [_|_] : GroundValues GroundValues -> ListOfGroundValues [ctor prec 20 format (m! o m! o m! o)] .
+
+  *** ---------------------------------------------------------------
+  *** Tuples
+  *** ---------------------------------------------------------------
+  sorts Tuple GroundTuple Empty .
+  subsort Empty < Tuple .
+  subsort Tuple < Exp .
+  subsort Tuple < Pattern .
+  subsort GroundTuple < Tuple .
+  subsort GroundTuple < GroundValues .
+
+  op {} : -> GroundTuple [ctor] .
+  op {_} : NeExpSeq -> Tuple [ctor prec 15 gather (&) format (m! o m! o)] .
+  op {_} : GroundValues -> GroundTuple [ctor prec 15 gather (&) format (m! o m! o)] .
+
+  *** ---------------------------------------------------------------
+  *** Binary operators
+  *** ---------------------------------------------------------------
+  sort BinOp .
+  subsort BinOp < Exp .
+
+  sorts Leq Mult Minus Plus Match .
+  subsorts Leq Mult Minus Plus Match < Exp BinOp .
+
+  *** * binds tighter than + and -, which bind tighter than < ;
+  *** all of them associate to the left
+  op _*_ : Exp Exp -> Mult [ctor prec 13 gather (E e)] .
+  op _+_ : Exp Exp -> Plus [ctor prec 15 gather (E e)] .
+  op _-_ : Exp Exp -> Minus [ctor prec 15 gather (E e)] .
+  op _<_ : Exp Exp -> Leq [ctor prec 17 gather (e e)] .
+  op _=_ : Pattern Exp -> Match [ctor prec 35 format (o o m! o)] .
+
+  *** ---------------------------------------------------------------
+  *** Clauses, case and receive
+  *** ---------------------------------------------------------------
+  sorts Clause ClauseSeq .
+  subsort Clause < ClauseSeq .
+
+  op _->_ : Pattern ExpSeq -> Clause [ctor prec 51 format (o m! o o)] .
+  op _;_ : ClauseSeq ClauseSeq -> ClauseSeq [ctor assoc prec 52 format (o o m! o)] .
+
+  sort Case .
+  subsort Case < Exp .
+  op case_of_end : Exp ClauseSeq -> Case [ctor prec 50 format (m! o m! o m! o)] .
+
+  sorts Receive ReceiveClause ReceiveClauseSeq .
+  subsort Receive < Exp .
+  subsort ReceiveClause < Clause .
+  subsort ReceiveClauseSeq < ClauseSeq .
+  op receive_end : ClauseSeq -> Receive [ctor prec 35 format (m! o m! o)] .
+
+  *** ---------------------------------------------------------------
+  *** Send
+  *** ---------------------------------------------------------------
+  sort Send .
+  subsort Send < Exp .
+  op _!_ : Exp Exp -> Send [ctor prec 35 format (o m! o o)] .
+
+  *** ---------------------------------------------------------------
+  *** Functions: definitions, calls and programs
+  *** ---------------------------------------------------------------
+  sorts FunDef FunName FunDefSeq FunCall Args .
+  subsort Atom < FunName .
+  subsort FunDef < FunDefSeq .
+  subsort FunCall < Exp .
+  subsort Args < ExpSeq NeExpSeq .
+  subsorts Pattern GroundValues < Args .
+
+  *** #empty denotes the empty list of formal parameters
+  op #empty : -> Args .
+  op _,_ : Args Args -> Args [ctor id: nil assoc prec 30 format (o m! o o)] .
+
+  op _()->_. : FunName NeExpSeq -> FunDef [ctor prec 70 format (o m! m! m! o m! o)] .
+  op _(_)->_. : FunName Args NeExpSeq -> FunDef [ctor prec 70 format (o m! o m! m! o m! o)] .
+  op __ : FunDefSeq FunDefSeq -> FunDefSeq [ctor assoc prec 71 format (o o o)] .
+
+  *** the function (and module) position only accepts atomic expressions,
+  *** so that  X - f(Y)  is read as  X - (f(Y))
+  op _() : Exp -> FunCall [ctor prec 10 gather (e) format (o m! m! o)] .
+  op _(_) : Exp Args -> FunCall [ctor prec 10 gather (e &) format (o m! o m! o)] .
+  op _:_(_) : Exp Exp Args -> FunCall [ctor prec 10 gather (e e &) format (o o m! m! o m! o)] .
+
+  *** A program is a sequence of function definitions.
+  sort Program .
+  subsort FunDefSeq < Program .
+endfm
+
+fmod SYNTAX is
+  extending SYNTAX-COMMON .
+  protecting STRING .
+  protecting INT .
+
+  op var : String -> Var [ctor format (b o)] .
+  op atom : String -> Atom [ctor format (b o)] .
+  op eint : Int -> ErlInt [ctor format (b o)] .
+endfm
+
+fmod PARSING-SYNTAX is
+  protecting META-LEVEL .
+  extending SYNTAX .
+
+  *** When a program is parsed, atoms, variables and integers are first read
+  *** as tokens (see the 'token operator in parsing.maude) and only later
+  *** classified by the #down functions.
+  sorts Token NeTokenList .
+  subsort Token < NeTokenList .
+  subsort NeTokenList Token < Atom ErlInt Var .
+  op _,_ : NeTokenList NeTokenList -> NeTokenList [ctor id: nil assoc prec 65 format (o m! o o)] .
+endfm

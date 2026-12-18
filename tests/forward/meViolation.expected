@@ -1,0 +1,18 @@
+
+module loaded:
+< pid(0)| var("MePid")= atom("erlang"): atom("spawn")(atom("memanager"),[]),
+    var("XPid")= atom("erlang"): atom("spawn")(atom("varmanager"),[eint(0)]),
+    atom("erlang"): atom("spawn")(atom("incrementer"),[var("MePid")| var(
+    "XPid")]),atom("erlang"): atom("spawn")(atom("incrementer"),[var("MePid")|
+    var("XPid")])>
+
+< pid(0)| eint(4)>
+< pid(1)| begin receive[atom("request")| var("Pid")]-> var("Pid")! atom(
+    "answer")end,receive atom("release")-> atom("memanager")()end end >
+< pid(2)| begin receive[atom("write")| var("NewVal")]-> atom("varmanager")(var(
+    "NewVal"));[atom("read")| var("Pid")]-> var("Pid")! var("Val"),atom(
+    "varmanager")(var("Val"))end end >
+< pid(3)| atom("release")>
+< pid(4)| atom("release")>
+
+Bye.

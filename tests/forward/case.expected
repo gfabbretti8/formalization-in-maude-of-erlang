@@ -1,0 +1,7 @@
+
+module loaded:
+< pid(0)| atom("classify")([atom("a")|[atom("second")]])>
+
+< pid(0)| atom("second")>
+
+Bye.

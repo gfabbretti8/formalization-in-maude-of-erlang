@@ -1,0 +1,59 @@
+***(
+    SYNTAX-TRANSFORM.MAUDE
+
+    Transformation of the system level of the syntax (module SYSTEM).
+
+    Following Lanese and Medic (2020), the reversible syntax extends the
+    non-reversible one with keys and memories:
+
+        R ::= k : P  |  op(R1, ..., Rn)  |  0  |  [ R ; C ]
+
+    #transform-syntax-mod takes the meta-representation of module SYSTEM
+    and returns a module, with the same name, that additionally
+
+      * imports SEM_ENTITY_WITH_KEY and CONTEXT (generator/runtime/keys.maude),
+        which define keys, entities with key ( E * key(L) ) and
+        placeholders ( @: key(L) );
+      * declares the sorts ActKey and Memory and the operators
+            _x_     : Qid NatList -> ActKey      the name of a step and the
+                                                 key identifying it
+            [_;_;_] : ActKey Sys Sys -> Memory   a memory
+      * declares EntityWithKey, Memory and SContext as subsorts of Sys, so
+        that they can be composed with the system-level operators.
+
+    The equations of SYSTEM are kept unchanged: in particular the function
+    that builds the initial system still returns entities without keys.
+    Keys are added to the initial system by the language-independent
+    function #add-keys of generator/runtime/rollback.maude.
+***)
+
+fmod SYNTAX-TRANSFORM is
+  protecting META-LEVEL .
+
+  var H : Header .
+  var IL : ImportList .
+  var SS : SortSet .
+  var SSDS : SubsortDeclSet .
+  var OPDS : OpDeclSet .
+  var MAS : MembAxSet .
+  var EQS : EquationSet .
+  var RLS : RuleSet .
+
+  op #transform-syntax-mod : Module -> Module .
+  eq #transform-syntax-mod(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm)
+    = mod H is
+        (protecting 'SEM_ENTITY_WITH_KEY .) (protecting 'CONTEXT .) IL
+        sorts SS ; 'Memory ; 'ActKey .
+        (subsort 'EntityWithKey < 'Sys .)
+        (subsort 'Memory < 'Sys .)
+        (subsort 'SContext < 'Sys .)
+        SSDS
+        (op '_x_ : 'Qid 'NatList -> 'ActKey [ctor prec(10)] .)
+        (op '`[_;_;_`] : 'ActKey 'Sys 'Sys -> 'Memory
+           [ctor frozen(1 2 3) prec(40) format('sg! 'o 'g! 'o 'g! 'o 'g! 'o)] .)
+        OPDS
+        MAS
+        EQS
+        RLS
+      endm .
+endfm

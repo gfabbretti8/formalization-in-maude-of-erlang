@@ -1,0 +1,22 @@
+
+module loaded:
+< pid(0)| var("MePid")= atom("erlang"): atom("spawn")(atom("meManager"),[]),
+    var("APid")= atom("erlang"): atom("spawn")(atom("accountManager"),[eint(
+    0)]),atom("erlang"): atom("spawn")(atom("deposit"),[var("MePid")| var(
+    "APid")]),atom("erlang"): atom("spawn")(atom("deposit"),[var("MePid")| var(
+    "APid")]),atom("erlang"): atom("spawn")(atom("checkBalance"),[var("MePid")|
+    var("APid")])>
+
+< pid(0)| eint(5)>
+< pid(1)| begin receive{atom("requestMe"),var("Pid")}-> var("Pid")! atom(
+    "grantMe")end,receive{atom("releaseMe")}-> atom("meManager")()end end >
+< pid(2)| begin begin begin receive{atom("setBalance"),var("NewVal")}-> atom(
+    "accountManager")(var("NewVal"));{atom("getBalance"),var("Pid")}-> var(
+    "Pid")!{atom("balance"),var("Val")}end,atom("accountManager")(var(
+    "Val"))end,atom("accountManager")(var("Val"))end,atom("accountManager")(
+    var("Val"))end >
+< pid(3)|{atom("releaseMe")}>
+< pid(4)|{atom("releaseMe")}>
+< pid(5)|{atom("releaseMe")}>
+
+Bye.

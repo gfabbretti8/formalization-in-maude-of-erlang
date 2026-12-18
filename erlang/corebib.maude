@@ -1,0 +1,57 @@
+***(
+    COREBIB.MAUDE
+
+    Expression-level equations for the concurrent primitives of Erlang
+    (the "built-in functions"): self(), send ( ! ), receive and
+    erlang : spawn.  They answer the requests issued by the system rules of
+    rew-rules.maude, which then perform the corresponding side effect on the
+    system (create a message, consume a message, create a process).
+***)
+
+mod SEM_COREBIB is
+  protecting SEM_ENV .
+  protecting SEM_MODENV .
+  protecting SEM_LABEL .
+  protecting SEM_NORMALISATION .
+
+  var FUNNAME : FunName .
+  var ARGS : GroundValues .
+  vars S S' : EnvStack .
+  var REQ : RequestLabel .
+  var LABEL : StopLabel .
+  vars EX EX' EX1 EX1' EX2 : Exp .
+  var INT : Int .
+  vars ENV ENV' : Env .
+  var PAYLOAD : GroundValues .
+  var CLSEQ : ClauseSeq .
+  var EXSEQ : NeExpSeq .
+
+  *** self() evaluates to the pid of the process, provided by the request
+  eq [self] : < self(pid(INT)), S, atom("self")() > = < tau, S, eint(INT) > .
+
+  *** erlang : spawn(F, [A1 | A2]) evaluates to the fresh pid provided by
+  *** the request, and asks the system to create a process running F(A1, A2)
+  eq [spawn] : < req-spawn(pid(INT)), S, atom("erlang") : atom("spawn")((FUNNAME, ARGS)) >
+             = < spawn(FUNNAME, ARGS), S, eint(INT) > .
+
+  *** P ! V evaluates to V and asks the system to deliver V to P.
+  *** The receiver is evaluated first, then the payload.
+  eq [send] : < req-gen, S, eint(INT) ! PAYLOAD > = < pid(INT) ! PAYLOAD, S, PAYLOAD > .
+  ceq [cong-send-l] : < REQ, S, EX1 ! EX2 > = < LABEL, S', EX1' ! EX2 >
+    if < LABEL, S', EX1' > := < REQ, S, EX1 > .
+  ceq [cong-send-r] : < REQ, S, eint(INT) ! EX > = < LABEL, S', eint(INT) ! EX' >
+    if < LABEL, S', EX' > := < REQ, S, EX > .
+
+  *** receive consumes the message PAYLOAD offered by the request if one of
+  *** its clauses matches it; the body of the clause is then evaluated
+  ceq [receive] : < req-receive(PAYLOAD), ENV : S, receive CLSEQ end >
+                = < received, ENV' : (ENV : S), begin EXSEQ end >
+    if #entityMatchSuccess(EXSEQ | ENV') := #entityMatch(CLSEQ | PAYLOAD | ENV) .
+endm
+
+*** The whole expression-level semantics.
+mod SEM_EQUATIONS is
+  protecting SYNTAX .
+  protecting SEM_NORMALISATION .
+  protecting SEM_COREBIB .
+endm

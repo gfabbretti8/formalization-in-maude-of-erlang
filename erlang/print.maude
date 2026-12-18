@@ -1,0 +1,35 @@
+***(
+    PRINT.MAUDE
+
+    Pretty printing of systems for the Maude loop: one line per process
+    (its pid and the expression still to be evaluated) and per message in
+    transit.  The pid generator is not shown.
+***)
+
+mod PRETTY_PRINT is
+  protecting QID-LIST .
+  protecting META-LEVEL .
+  protecting SYSTEM .
+
+  op #pretty-print-sys : Sys -> QidList .
+  op #pretty-print-ent : Entity -> QidList .
+
+  var E : Entity .
+  var S : Sys .
+  var EXSEQ : ExpSeq .
+  vars P P' : Pid .
+  var MSG : GroundValues .
+  var INT : Int .
+  var ASET : AttributeSet .
+
+  eq #pretty-print-sys(#empty-system) = nil .
+  eq #pretty-print-sys(E || S) = #pretty-print-ent(E) #pretty-print-sys(S) .
+
+  eq #pretty-print-ent(< P | exp: EXSEQ, ASET >)
+    = '< metaPrettyPrint(['SEM_PROCESS], upTerm(P)) '|
+      metaPrettyPrint(['SEM_PROCESS], upTerm(EXSEQ)) '> '\n .
+  eq #pretty-print-ent(< sender: P, receiver: P', payload: MSG >)
+    = '< 'message 'from metaPrettyPrint(['SEM_MESSAGE], upTerm(P))
+      'to metaPrettyPrint(['SEM_MESSAGE], upTerm(P')) ': metaPrettyPrint(['SEM_MESSAGE], upTerm(MSG)) '> '\n .
+  eq #pretty-print-ent(pidGen(INT)) = nil .
+endm

@@ -1,0 +1,19 @@
+***(
+    PID.MAUDE
+
+    Process identifiers are integers, written pid(N).  The entity pidGen(N)
+    records the last pid that has been assigned: it is consumed and
+    re-created by each spawn, so that fresh pids are generated in a
+    centralized way.
+***)
+
+mod SEM_PID is
+  protecting INT .
+  protecting SEM_ENTITY .
+
+  sorts Pid PidGen .
+  subsort PidGen < Entity .
+
+  op pid : Int -> Pid [ctor] .
+  op pidGen : Int -> PidGen [ctor] .
+endm

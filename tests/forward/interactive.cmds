@@ -1,0 +1,9 @@
+load examples/purchase.erl
+(pprint-sys)
+(interactive-step(1))
+(interactive-step(0))
+(interactive-step(0))
+(interactive-step(0))
+(interactive-step(1))
+(not-a-command)
+(fwd-step(5))

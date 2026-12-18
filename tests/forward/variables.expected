@@ -1,0 +1,10 @@
+
+module loaded:
+< pid(0)| var("X")= eint(42),var("Y")= var("X")+ eint(2)* eint(1),{var("A"),
+    var("B")}={var("X"),var("Y")},[var("H")| var("T")]=[var("A")|[var("B")]],
+    var("X")= var("H"),{var("X"),var("Y")}={eint(42),eint(44)},var("Y")= eint(
+    45)>
+
+< pid(0)| #crashed >
+
+Bye.

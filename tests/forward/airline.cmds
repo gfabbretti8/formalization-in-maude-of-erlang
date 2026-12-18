@@ -1,0 +1,2 @@
+load examples/airline.erl
+(fwd-step(60))

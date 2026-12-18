@@ -1,0 +1,16 @@
+***(
+    ENTITY.MAUDE
+
+    The sort Entity collects the elements of the lower level of the syntax
+    (processes, messages and the pid generator).  Systems (sort Sys, see
+    system.maude) are parallel compositions of entities.
+
+    This module is one of the three modules required by the generator of
+    the reversible semantics (see docs/input-format.md): in the reversible
+    semantics every entity is tagged with a key.
+***)
+
+mod SEM_ENTITY is
+  protecting CONFIGURATION .
+  sort Entity .
+endm

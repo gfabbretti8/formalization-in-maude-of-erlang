@@ -1,0 +1,36 @@
+***(
+    KEYS.MAUDE
+
+    Keys and placeholders, the ingredients added to a non-reversible
+    semantics to make it reversible (Lanese and Medic, 2020).
+
+      * every entity of a reversible system is tagged with a key:
+            E * key(L)
+        where L is a list of natural numbers.  Keys are unique: the
+        forward rules tag the entities they create with keys obtained by
+        prefixing a number to the key of a consumed entity.
+      * a memory (declared by the generator in the reversible SYSTEM
+        module, since it mentions the sort Sys)
+            [ R x L ; ICONF ; CTX ]
+        records that the step R consumed the entities ICONF and produced
+        the entities whose keys appear in the context CTX.  CTX contains a
+        placeholder  @: K  for each produced entity with key K.
+
+    This module is language independent.
+***)
+
+mod SEM_ENTITY_WITH_KEY is
+  protecting SEM_ENTITY .
+  protecting META-LEVEL .  *** for NatList; Full Maude cannot import NAT-LIST directly
+
+  sorts Key EntityWithKey .
+  op key_ : NatList -> Key [ctor prec 10] .
+  op _*_ : Entity Key -> EntityWithKey [ctor prec 80] .
+endm
+
+mod CONTEXT is
+  protecting SEM_ENTITY_WITH_KEY .
+
+  sort SContext .
+  op @:_ : Key -> SContext [ctor prec 10] .
+endm

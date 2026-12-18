@@ -1,0 +1,22 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Maude 3.5
+        run: |
+          curl -sSL -o maude.zip https://github.com/maude-lang/Maude/releases/download/Maude3.5/Maude-3.5-linux-x86_64.zip
+          mkdir -p "$HOME/maude" && unzip -q maude.zip -d "$HOME/maude"
+          chmod +x "$HOME/maude/maude"
+          echo "MAUDE=$HOME/maude/maude" >> "$GITHUB_ENV"
+          echo "MAUDE_LIB=$HOME/maude" >> "$GITHUB_ENV"
+
+      - name: Run the tests
+        run: tests/run.sh

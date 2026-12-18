@@ -1,0 +1,63 @@
+***(
+    HELPER.MAUDE
+
+    Auxiliary functions on meta-representations used by the generator.
+***)
+
+fmod HELPER is
+  protecting META-LEVEL .
+
+  var M : Module .
+  vars Q NAME KEY : Qid .
+  var TYPES : TypeList .
+  var TYPE : Type .
+  var ATTR : AttrSet .
+  var OPDS : OpDeclSet .
+  var SS : SortSet .
+
+  *** #declared-in(M, Q) holds iff Q is the name of an operator or of a sort
+  *** declared in M (not in the modules imported by M)
+  op #declared-in : Module Qid -> Bool .
+  eq #declared-in(M, Q) = #op-declared(Q, getOps(M)) or #sort-declared(Q, getSorts(M)) .
+
+  op #op-declared : Qid OpDeclSet -> Bool .
+  eq #op-declared(Q, (op Q : TYPES -> TYPE [ATTR] .) OPDS) = true .
+  eq #op-declared(Q, OPDS) = false [owise] .
+
+  op #sort-declared : Qid SortSet -> Bool .
+  eq #sort-declared(Q, (Q ; SS)) = true .
+  eq #sort-declared(Q, SS) = false [owise] .
+
+  *** Fresh key variables for the left-hand side of a rule:
+  *** L:NatList, L':NatList, L'':NatList, ...
+  op #freshKey : Qid -> Qid .
+  eq #freshKey('nil) = 'L:NatList .
+  eq #freshKey(KEY)
+    = qid(substr(string(KEY), 0, find(string(KEY), ":", 0)) + "':" +
+          substr(string(KEY), find(string(KEY), ":", 0) + 1, length(string(KEY)))) [owise] .
+endfm
+
+fmod FUNC{X :: TRIV, Y :: TRIV} is
+  sort Func{X,Y} .
+  op _[_,_] : Func{X,Y} X$Elt Y$Elt -> Y$Elt [prec 17] .
+endfm
+
+view Term from TRIV to META-TERM is
+  sort Elt to Term .
+endv
+
+*** left fold over a list of terms
+fmod FOLD{Y :: TRIV} is
+  including FUNC{Term, Y} .
+  protecting META-TERM .
+
+  op foldl-term : TermList Y$Elt Func{Term,Y} -> Y$Elt .
+
+  var H : Term .
+  var TL : TermList .
+  var C : Y$Elt .
+  var F : Func{Term, Y} .
+
+  eq foldl-term(empty, C, F) = C .
+  eq foldl-term((H, TL), C, F) = foldl-term(TL, F[H, C], F) .
+endfm

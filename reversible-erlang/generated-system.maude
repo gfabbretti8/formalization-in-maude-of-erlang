@@ -1,0 +1,31 @@
+*** GENERATED FILE: do not edit.
+*** Produced by generator/generate.sh from the semantics in erlang/.
+*** The system level of the syntax, extended with keys and memories.
+
+mod SYSTEM is
+  protecting SEM_ENTITY_WITH_KEY .
+  protecting CONTEXT .
+  including BOOL .
+  protecting SEM_ENTITY .
+  protecting SEM_MESSAGE .
+  protecting SEM_PID .
+  protecting SEM_MODENV .
+  protecting SEM_PROCESS .
+  sorts ActKey Memory Sys .
+  subsort Entity < Sys .
+  subsort EntityWithKey < Sys .
+  subsort Memory < Sys .
+  subsort SContext < Sys .
+  op #setup-first-proc : Sys FunName FunDefSeq GroundValues -> Sys .
+  op #empty-system : -> Sys
+    [ctor] .
+  op _x_ : Qid NatList -> ActKey
+    [prec 10 ctor] .
+  op _||_ : Sys Sys -> Sys
+    [assoc comm id: #empty-system prec 90 format(d sm! o d)ctor] .
+  op `[_;_;_`] : ActKey Sys Sys -> Memory
+    [prec 40 format(sg! o g! o g! o g! o)ctor frozen(1 2 3)] .
+  ceq #setup-first-proc(SYS:Sys,ENTRYPOINT:FunName,MOD:FunDefSeq,ARGS:GroundValues)
+    = pidGen(0) || < pid(0)| exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack,mod-env: ME:ModEnv >
+    if ME:ModEnv := #extract-functions(MOD:FunDefSeq)/\ EXSEQ:NeExpSeq := #get-function(ENTRYPOINT:FunName,ME:ModEnv)/\ ENV:EnvStack := #init-env(#get-formal-args(ENTRYPOINT:FunName,ME:ModEnv),ARGS:GroundValues) .
+endm

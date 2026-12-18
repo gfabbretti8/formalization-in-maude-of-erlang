@@ -1,0 +1,28 @@
+***(
+    PROCESS.MAUDE
+
+    A process is written
+        < pid(N) | exp: E, env-stack: S, mod-env: M >
+    where E is the expression still to be evaluated, S the stack of
+    variable environments and M the functions the process can call.
+***)
+
+mod SEM_PROCESS is
+  protecting SEM_ENV .
+  protecting SEM_MODENV .
+  protecting SEM_PID .
+  protecting SEM_ENTITY .
+  protecting SYNTAX .
+
+  sort Process .
+  subsort Process < Entity .
+
+  op <_|_> : Pid AttributeSet -> Process [ctor frozen] .
+
+  sorts ExpAtt ModEnvAtt EnvAtt .
+  subsorts ExpAtt ModEnvAtt EnvAtt < Attribute .
+
+  op exp:_ : NeExpSeq -> ExpAtt [ctor gather (&)] .
+  op env-stack:_ : EnvStack -> EnvAtt [ctor gather (&)] .
+  op mod-env:_ : ModEnv -> ModEnvAtt [ctor gather (&)] .
+endm

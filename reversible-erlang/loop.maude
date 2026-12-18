@@ -1,0 +1,135 @@
+***(
+    LOOP.MAUDE
+
+    Command-line interface of the reversible semantics, built on Maude's
+    LOOP-MODE.  Commands are typed between parentheses at the Maude prompt:
+
+      (add-module(PROGRAM, f, ARGS))  load PROGRAM and start a process that
+                                      runs f (example files do this for you);
+                                      every entity is tagged with a key
+      (pprint-sys)                    print the current system and its history
+      (interactive-step(N, 'fwd))     perform one forward step of process pid(N)
+      (interactive-step(N, 'bwd))     undo the last step of process pid(N), if
+                                      all its consequences have been undone
+      (fwd-step)                      run forward until no step is possible
+      (fwd-step(K))                   perform at most K forward steps
+      (roll(L))                       causal-consistent rollback: undo the step
+                                      that consumed the entity with key(L),
+                                      e.g. (roll(1)) or (roll(2 1)), and all
+                                      the steps that depend on it
+
+      COMMAND-GRAMMAR        the syntax of the commands
+      REV-THEORY             forward and backward rules together
+      REVERSIBLE-EXPLORATION helpers that perform steps at the meta level
+      ERLANG-LOOP            the loop itself
+***)
+
+fmod COMMAND-GRAMMAR is
+  protecting PARSING-SYNTAX .
+
+  sort Command .
+  op add-module : Program Atom Args -> Command [ctor] .
+  op pprint-sys : -> Command [ctor] .
+  op interactive-step : Int Qid -> Command [ctor] .
+  op fwd-step : -> Command [ctor] .
+  op fwd-step : Nat -> Command [ctor] .
+  op roll : NatList -> Command [ctor] .
+endfm
+
+mod REV-THEORY is
+  protecting FWDTRANSITIONS .
+  protecting BWDTRANSITIONS .
+endm
+
+mod REVERSIBLE-EXPLORATION is
+  protecting META-LEVEL .
+  protecting SYSTEM .
+
+  var SYS : Sys .
+  var B : Bound .
+
+  *** at most B forward steps, with position-fair rewriting
+  op #run : Sys Bound -> Sys .
+  eq #run(SYS, B) = downTerm(getTerm(metaFrewrite(['FWDTRANSITIONS], upTerm(SYS), B, 1)), #empty-system) .
+endm
+
+mod ERLANG-LOOP is
+  including LOOP-MODE .
+  protecting PARSING-SYNTAX-DOWN .
+  protecting PRINT-SYNTAX-ERROR .
+  protecting REVERSIBLE-EXPLORATION .
+  protecting PRETTY_PRINT .
+  protecting INITIAL-KEYS .
+  protecting ROLLBACK .
+
+  sort Phase .
+  ops idle parsed : -> Phase [ctor] .
+
+  sort ParseResult .
+  subsort Term < ParseResult .
+  op #no-parse : -> ParseResult [ctor] .
+
+  op <_,_,_> : Phase ParseResult Sys -> State [ctor frozen] .
+
+  op init : -> System .
+  eq init = [nil, < idle, #no-parse, #empty-system >, nil] .
+
+  vars QIL QIL' : QidList .
+  vars T1 T2 T3 : Term .
+  var RES : ResultPair? .
+  var R4 : Result4Tuple? .
+  vars SYS SYS' : Sys .
+  var N : Nat .
+  var DIR : Qid .
+
+  crl [in] : [QIL, < idle, #no-parse, SYS >, QIL']
+          => if RES :: ResultPair
+             then [nil, < parsed, getTerm(RES), SYS >, QIL']
+             else [nil, < idle, #no-parse, SYS >, QIL' printSyntaxError(RES, QIL) '\n]
+             fi
+          if QIL =/= nil /\ RES := metaParse(GRAMMAR, QIL, 'Command) .
+
+  crl [add-module] : [nil, < parsed, 'add-module[T1, T2, T3], SYS >, QIL']
+                  => [nil, < idle, #no-parse, SYS' >, QIL' 'module 'loaded: '\n #pretty-print-sys(SYS')]
+    if SYS' := #add-keys(#setup-first-proc(SYS, #downExp(T2), #downFunDefSeq(T1), #downExpSeq(T3))) .
+
+  rl [pprint-sys] : [nil, < parsed, 'pprint-sys.Command, SYS >, QIL']
+                 => [nil, < idle, #no-parse, SYS >, QIL' #pretty-print-sys(SYS)] .
+
+  *** T2 is the meta-representation of the quoted identifier 'fwd or 'bwd
+  crl [interactive-step] : [nil, < parsed, 'interactive-step[T1, T2], SYS >, QIL']
+    => if R4 :: Result4Tuple
+       then [nil, < idle, #no-parse, downTerm(getTerm(R4), #empty-system) >,
+             QIL' #pretty-print-sys(downTerm(getTerm(R4), #empty-system))]
+       else [nil, < idle, #no-parse, SYS >,
+             QIL' 'process 'pid( metaPrettyPrint(['INT], T1) ') 'cannot 'perform 'a DIR 'step '\n]
+       fi
+    if DIR := downTerm(T2, 'none) /\
+       R4 := metaXapply(['REV-THEORY], upTerm(SYS), DIR, 'P:Pid <- 'pid[T1], 0, unbounded, 0) .
+
+  rl [fwd-step] : [nil, < parsed, 'fwd-step.Command, SYS >, QIL']
+               => [nil, < idle, #no-parse, #run(SYS, unbounded) >, QIL' #pretty-print-sys(#run(SYS, unbounded))] .
+
+  rl [fwd-step] : [nil, < parsed, 'fwd-step[T1], SYS >, QIL']
+               => [nil, < idle, #no-parse, #run(SYS, downTerm(T1, 0)) >,
+                   QIL' #pretty-print-sys(#run(SYS, downTerm(T1, 0)))] .
+
+  op #key : Term -> Key .   *** the key typed by the user
+  eq #key(T1) = key downTerm(T1, (nil).NatList) .
+
+  crl [roll] : [nil, < parsed, 'roll[T1], SYS >, QIL']
+            => [nil, < idle, #no-parse, SYS' >,
+                QIL' 'rolled 'back metaPrettyPrint(['NAT], upTerm(N)) 'steps: '\n #pretty-print-sys(SYS')]
+    if #known-key(#key(T1), SYS) /\ rolled(SYS', N) := #roll(#key(T1), SYS) .
+
+  crl [roll-unknown-key] : [nil, < parsed, 'roll[T1], SYS >, QIL']
+                        => [nil, < idle, #no-parse, SYS >,
+                            QIL' 'no 'entity 'has metaPrettyPrint(['SYSTEM], upTerm(#key(T1))) '\n]
+    if not #known-key(#key(T1), SYS) .
+
+  crl [roll-stuck] : [nil, < parsed, 'roll[T1], SYS >, QIL']
+                  => [nil, < idle, #no-parse, SYS >, QIL' 'rollback 'failed '\n]
+    if #known-key(#key(T1), SYS) /\ stuck(SYS', N) := #roll(#key(T1), SYS) .
+endm
+
+loop init .

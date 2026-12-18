@@ -1,0 +1,127 @@
+***(
+    LOOP.MAUDE
+
+    Command-line interface, built on Maude's LOOP-MODE.  Commands are typed
+    between parentheses at the Maude prompt:
+
+      (add-module(PROGRAM, f, ARGS))  load PROGRAM and start a process that
+                                      runs f; ARGS is the argument of f, or
+                                      the atom  empty  if f has none
+                                      (example files do this for you)
+      (pprint-sys)                    print the current system
+      (interactive-step(N))           perform one step of process pid(N)
+      (fwd-step)                      run the system until no step is possible
+      (fwd-step(K))                   perform at most K steps
+
+      COMMAND-GRAMMAR       the syntax of the commands
+      FORWARD-EXPLORATION   helpers that perform steps at the meta level
+      ERLANG-LOOP           the loop itself
+***)
+
+fmod COMMAND-GRAMMAR is
+  protecting PARSING-SYNTAX .
+
+  sort Command .
+  op add-module : Program Atom Args -> Command [ctor] .
+  op pprint-sys : -> Command [ctor] .
+  op interactive-step : Int -> Command [ctor] .
+  op fwd-step : -> Command [ctor] .
+  op fwd-step : Nat -> Command [ctor] .
+endfm
+
+mod FORWARD-EXPLORATION is
+  protecting META-LEVEL .
+  protecting SYSTEM .
+
+  var SYS : Sys .
+  var B : Bound .
+  vars M : Qid .
+  var T : Term .
+  var SUB : Substitution .
+  var L : Qid .
+  var LS : QidList .
+  var R : Result4Tuple? .
+  var RL : Rule .
+  var RLS : RuleSet .
+  vars LHS RHS : Term .
+  var COND : Condition .
+  var ATTRS : AttrSet .
+
+  *** at most N steps (unbounded: until no rule applies).  Position-fair
+  *** rewriting (frewrite) is used so that no process is starved.
+  op #run : Sys Bound -> Sys .
+  eq #run(SYS, B) = downTerm(getTerm(metaFrewrite(['THEORY], upTerm(SYS), B, 1)), #empty-system) .
+
+  *** the labels of the rules of a module
+  op #labels : RuleSet -> QidList .
+  eq #labels(none) = nil .
+  eq #labels((rl LHS => RHS [label(L) ATTRS] .) RLS) = L #labels(RLS) .
+  eq #labels((crl LHS => RHS if COND [label(L) ATTRS] .) RLS) = L #labels(RLS) .
+
+  *** #try-labels(M, T, SUB, LS) applies to T the first rule of module M,
+  *** among those labelled with LS, that can be applied with substitution SUB
+  op #try-labels : Qid Term Substitution QidList -> Result4Tuple? .
+  eq #try-labels(M, T, SUB, nil) = failure .
+  ceq #try-labels(M, T, SUB, L LS) = R
+    if R := metaXapply([M], T, L, SUB, 0, unbounded, 0) /\ R :: Result4Tuple .
+  eq #try-labels(M, T, SUB, L LS) = #try-labels(M, T, SUB, LS) [owise] .
+endm
+
+mod ERLANG-LOOP is
+  including LOOP-MODE .
+  protecting PARSING-SYNTAX-DOWN .
+  protecting PRINT-SYNTAX-ERROR .
+  protecting FORWARD-EXPLORATION .
+  protecting PRETTY_PRINT .
+
+  sort Phase .
+  ops idle parsed : -> Phase [ctor] .
+
+  sort ParseResult .
+  subsort Term < ParseResult .
+  op #no-parse : -> ParseResult [ctor] .
+
+  *** the state of the loop: the phase, the command being executed, the system
+  op <_,_,_> : Phase ParseResult Sys -> State [ctor frozen] .
+
+  op init : -> System .
+  eq init = [nil, < idle, #no-parse, #empty-system >, nil] .
+
+  vars QIL QIL' : QidList .
+  vars T T1 T2 T3 : Term .
+  var RES : ResultPair? .
+  var R4 : Result4Tuple? .
+  vars SYS SYS' : Sys .
+
+  crl [in] : [QIL, < idle, #no-parse, SYS >, QIL']
+          => if RES :: ResultPair
+             then [nil, < parsed, getTerm(RES), SYS >, QIL']
+             else [nil, < idle, #no-parse, SYS >, QIL' printSyntaxError(RES, QIL) '\n]
+             fi
+          if QIL =/= nil /\ RES := metaParse(GRAMMAR, QIL, 'Command) .
+
+  crl [add-module] : [nil, < parsed, 'add-module[T1, T2, T3], SYS >, QIL']
+                  => [nil, < idle, #no-parse, SYS' >, QIL' 'module 'loaded: '\n #pretty-print-sys(SYS')]
+    if SYS' := #setup-first-proc(SYS, #downExp(T2), #downFunDefSeq(T1), #downExpSeq(T3)) .
+
+  rl [pprint-sys] : [nil, < parsed, 'pprint-sys.Command, SYS >, QIL']
+                 => [nil, < idle, #no-parse, SYS >, QIL' #pretty-print-sys(SYS)] .
+
+  crl [interactive-step] : [nil, < parsed, 'interactive-step[T1], SYS >, QIL']
+    => if R4 :: Result4Tuple
+       then [nil, < idle, #no-parse, downTerm(getTerm(R4), #empty-system) >,
+             QIL' #pretty-print-sys(downTerm(getTerm(R4), #empty-system))]
+       else [nil, < idle, #no-parse, SYS >, QIL' 'process 'pid( metaPrettyPrint(['INT], T1) ') 'cannot 'perform 'any 'step '\n]
+       fi
+    if R4 := #try-labels('TRANSITIONS, upTerm(SYS), 'P:Pid <- 'pid[T1],
+                         #labels(getRls(upModule('TRANSITIONS, false)))) .
+
+  rl [fwd-step] : [nil, < parsed, 'fwd-step.Command, SYS >, QIL']
+               => [nil, < idle, #no-parse, #run(SYS, unbounded) >, QIL' #pretty-print-sys(#run(SYS, unbounded))] .
+
+  rl [fwd-step] : [nil, < parsed, 'fwd-step[T1], SYS >, QIL']
+               => [nil, < idle, #no-parse, #run(SYS, downTerm(T1, 0)) >,
+                   QIL' #pretty-print-sys(#run(SYS, downTerm(T1, 0)))] .
+endm
+
+loop init .

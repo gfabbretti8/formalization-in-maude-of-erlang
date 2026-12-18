@@ -1,0 +1,8 @@
+
+module loaded:
+< pid(0)| case var("X")of eint(0)-> eint(1); var("N")-> var("Y")= var("N")-
+    eint(1),var("N")* atom("fact")(var("Y"))end >
+
+< pid(0)| eint(3628800)>
+
+Bye.

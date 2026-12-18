@@ -1,0 +1,4 @@
+load ../erlang/examples/meViolation.erl
+(fwd-step)
+(roll(1))
+(roll(0))

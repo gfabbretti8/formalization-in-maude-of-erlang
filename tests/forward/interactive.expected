@@ -1,0 +1,67 @@
+
+module loaded:
+< pid(0)| var("Pid")= atom("erlang"): atom("spawn")(atom("asynchand"),[eint(2)|
+    atom("self")()]),atom("erlang"): atom("spawn")(atom("checkcredit"),[eint(
+    15)| var("Pid")]),atom("erlang"): atom("spawn")(atom("checkaddress"),[var(
+    "Pid")]),atom("erlang"): atom("spawn")(atom("checkitem"),[var("Pid")]),
+    receive atom("true")-> atom("successful"); atom("false")-> atom(
+    "failure")end >
+
+< pid(0)| var("Pid")= atom("erlang"): atom("spawn")(atom("asynchand"),[eint(2)|
+    atom("self")()]),atom("erlang"): atom("spawn")(atom("checkcredit"),[eint(
+    15)| var("Pid")]),atom("erlang"): atom("spawn")(atom("checkaddress"),[var(
+    "Pid")]),atom("erlang"): atom("spawn")(atom("checkitem"),[var("Pid")]),
+    receive atom("true")-> atom("successful"); atom("false")-> atom(
+    "failure")end >
+
+process pid 1  cannot perform any step
+
+< pid(0)| var("Pid")= atom("erlang"): atom("spawn")(atom("asynchand"),[eint(2)|
+    eint(0)]),atom("erlang"): atom("spawn")(atom("checkcredit"),[eint(15)| var(
+    "Pid")]),atom("erlang"): atom("spawn")(atom("checkaddress"),[var("Pid")]),
+    atom("erlang"): atom("spawn")(atom("checkitem"),[var("Pid")]),receive atom(
+    "true")-> atom("successful"); atom("false")-> atom("failure")end >
+
+< pid(0)| var("Pid")= eint(1),atom("erlang"): atom("spawn")(atom(
+    "checkcredit"),[eint(15)| var("Pid")]),atom("erlang"): atom("spawn")(atom(
+    "checkaddress"),[var("Pid")]),atom("erlang"): atom("spawn")(atom(
+    "checkitem"),[var("Pid")]),receive atom("true")-> atom("successful"); atom(
+    "false")-> atom("failure")end >
+< pid(1)| case var("N")< eint(0)of atom("false")-> var("Newn")= var("N")- eint(
+    1),receive atom("true")-> atom("asynchand")(var("Newn"),var("Out")); atom(
+    "false")-> var("Out")! atom("false")end ; atom("true")-> var("Out")! atom(
+    "true")end >
+
+< pid(0)| eint(1),atom("erlang"): atom("spawn")(atom("checkcredit"),[eint(15)|
+    var("Pid")]),atom("erlang"): atom("spawn")(atom("checkaddress"),[var(
+    "Pid")]),atom("erlang"): atom("spawn")(atom("checkitem"),[var("Pid")]),
+    receive atom("true")-> atom("successful"); atom("false")-> atom(
+    "failure")end >
+< pid(1)| case var("N")< eint(0)of atom("false")-> var("Newn")= var("N")- eint(
+    1),receive atom("true")-> atom("asynchand")(var("Newn"),var("Out")); atom(
+    "false")-> var("Out")! atom("false")end ; atom("true")-> var("Out")! atom(
+    "true")end >
+
+< pid(0)| eint(1),atom("erlang"): atom("spawn")(atom("checkcredit"),[eint(15)|
+    var("Pid")]),atom("erlang"): atom("spawn")(atom("checkaddress"),[var(
+    "Pid")]),atom("erlang"): atom("spawn")(atom("checkitem"),[var("Pid")]),
+    receive atom("true")-> atom("successful"); atom("false")-> atom(
+    "failure")end >
+< pid(1)| case eint(2)< eint(0)of atom("false")-> var("Newn")= var("N")- eint(
+    1),receive atom("true")-> atom("asynchand")(var("Newn"),var("Out")); atom(
+    "false")-> var("Out")! atom("false")end ; atom("true")-> var("Out")! atom(
+    "true")end >
+
+Parse error in not-a-command <---*HERE*
+
+< pid(0)| eint(2),atom("erlang"): atom("spawn")(atom("checkaddress"),[var(
+    "Pid")]),atom("erlang"): atom("spawn")(atom("checkitem"),[var("Pid")]),
+    receive atom("true")-> atom("successful"); atom("false")-> atom(
+    "failure")end >
+< pid(1)| begin var("Newn")= var("N")- eint(1),receive atom("true")-> atom(
+    "asynchand")(var("Newn"),var("Out")); atom("false")-> var("Out")! atom(
+    "false")end end >
+< pid(2)| case var("Price")< eint(10)of atom("true")-> var("Pid")! atom(
+    "true"); atom("false")-> var("Pid")! atom("false")end >
+
+Bye.

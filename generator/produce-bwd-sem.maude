@@ -1,0 +1,55 @@
+***(
+    PRODUCE-BWD-SEM.MAUDE
+
+    Generation of the backward rules of the reversible semantics.
+
+    Each forward rule produced by PRODUCE-FWD-SEM is turned into a backward
+    rule (schema B-Scm-Act of Lanese and Medic, 2020) by swapping its sides
+    and dropping its condition:
+
+        rl [bwd] : T[F1 * key(1 L), ..., Fm * key(m L)] || [ ... ; R ; C ]  =>  R .
+
+    The condition is not needed: the memory proves that the forward step
+    took place, and the presence of the entities with the keys of the
+    context C proves that all the consequences of the step have been
+    undone.  All the backward rules are labelled  bwd .
+***)
+
+fmod PRODUCE-BWD-SEM is
+  protecting META-LEVEL .
+  protecting HELPER .
+
+  var H : Header .
+  var IL : ImportList .
+  var SS : SortSet .
+  var SSDS : SubsortDeclSet .
+  var OPDS : OpDeclSet .
+  var MAS : MembAxSet .
+  var EQS : EquationSet .
+  var RL : Rule .
+  var RLS : RuleSet .
+  vars T1 T2 : Term .
+  var ASET : AttrSet .
+  var NAME : Qid .
+  var RLCOND : Condition .
+
+  op #produce-bwd-sem : Module -> Module .
+  eq #produce-bwd-sem(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm)
+    = mod H is
+        IL
+        sorts SS .
+        SSDS
+        OPDS
+        MAS
+        EQS
+        #reverse-rls(RLS)
+      endm .
+
+  op #reverse-rls : RuleSet -> RuleSet .
+  eq #reverse-rls(none) = none .
+  eq #reverse-rls(RL RLS) = __(#reverse-rl(RL), #reverse-rls(RLS)) .
+
+  op #reverse-rl : Rule -> Rule .
+  eq #reverse-rl(rl T1 => T2 [label(NAME) ASET] .) = rl T2 => T1 [label('bwd) ASET] . .
+  eq #reverse-rl(crl T1 => T2 if RLCOND [label(NAME) ASET] .) = rl T2 => T1 [label('bwd) ASET] . .
+endfm
