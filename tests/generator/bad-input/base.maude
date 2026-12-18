@@ -1,0 +1,7 @@
+*** A toy semantics that violates the input format of the generator on
+*** purpose: generate.sh must reject it (see bad-input.expected).
+mod SEM_ENTITY is
+  protecting NAT .
+  sort Entity .
+  op token : Nat -> Entity [ctor] .
+endm

@@ -1,0 +1,15 @@
+mod TRANSITIONS is
+  protecting SYSTEM .
+  protecting META-LEVEL .   *** for NatList
+  vars N M : Nat .
+  var S : Sys .
+  var L : NatList .
+  *** fine
+  rl [split] : token(s N) => token(N) | token(N) .
+  *** no label
+  rl token(0) | token(0) => token(0) .
+  *** a variable of sort Sys on the left-hand side
+  rl [absorb] : token(N) | S => token(N) .
+  *** a variable named L of sort NatList
+  crl [count] : token(N) => token(M) if L := N N /\ M := size(L) .
+endm

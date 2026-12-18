@@ -55,6 +55,7 @@ generator/              derivation of the reversible semantics
   produce-bwd-sem.maude   backward rules (label bwd)
   code-manipulation.maude entry points of the transformation
   print-module.maude      prints a meta-module as Maude source
+  validate.maude          checks that the input respects the format
   helper.maude            meta-level utilities
   runtime/keys.maude      keys and placeholders (used by the generated code)
   runtime/rollback.maude  causal-consistent rollback (semantics independent)

@@ -48,6 +48,7 @@ mod GENERATOR-OUTPUT is
   including STD-STREAM .
   protecting CODE-MANIPULATION .
   protecting PRINT-MODULE .
+  protecting VALIDATE .
 
   op generator : -> Oid [ctor] .
 

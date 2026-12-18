@@ -1,0 +1,4 @@
+error: the input semantics does not respect docs/input-format.md:
+TRANSITIONS: in rule absorb, the left-hand side contains S:Sys of sort Sys, which is neither an Entity nor built with the operators of SYSTEM
+TRANSITIONS: rule without label, with left-hand side token(0) | token(0)
+TRANSITIONS: rule count uses a variable L, L', ... of sort NatList; these names are reserved for the generated keys
