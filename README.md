@@ -142,16 +142,16 @@ Maude> (roll(1))
 | `(interactive-step(N, 'fwd))` | process `pid(N)` performs one forward step |
 | `(interactive-step(N, 'bwd))` | undo a step of `pid(N)` whose effects are all still in the system (typically its last one); it fails if that step has consequences that must be undone first |
 | `(fwd-step)`, `(fwd-step(K))` | as above, with the reversible forward rules |
-| `(roll(K))` | causal-consistent rollback: undo the step that consumed the entity with key `K` together with all and only the steps that depend on it.  `K` is written as printed, without `key`, e.g. `(roll(1))` or `(roll(2 1 5 0))` |
+| `(roll(K))` | causal-consistent rollback: undo the step that consumed the entity with key `K` together with all and only the steps that depend on it.  `K` is written as printed, without `key`, e.g. `(roll(1))` or `(roll(2 1 3 0))` |
 
 Each line of the history reads
 
 ```
-  sys-send key(1) -> key(2 1) key(3 1)
+  sys-send key(1) -> key(1 1) key(2 1)
 ```
 
 meaning: rule `sys-send` consumed the entity with key `key(1)` and produced
-the entities with keys `key(2 1)` and `key(3 1)`.
+the entities with keys `key(1 1)` and `key(2 1)`.
 
 ### How the reversible semantics is obtained
 
