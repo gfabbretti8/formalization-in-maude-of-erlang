@@ -2,6 +2,6 @@ load ../erlang/examples/purchase.erl
 (fwd-step(6))
 (roll(1))
 (fwd-step)
-(roll(5 0))
+(roll(3 0))
 (roll(0))
 (roll(7 7))

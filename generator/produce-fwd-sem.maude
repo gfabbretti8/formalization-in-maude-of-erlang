@@ -21,9 +21,11 @@
     consumed entities and the produced ones is added to the system.
 
     Fresh keys are generated in a distributed way: the i-th produced entity
-    gets the key of the first consumed entity prefixed with i.  Since each
-    key is consumed at most once, these keys are unique.  The numbering i
-    runs over the positions of the right-hand side, so it may have gaps.
+    (i = 1 .. m, from left to right) gets the key of the first consumed
+    entity prefixed with i.  Since each key is consumed at most once, these
+    keys are unique.  They grow by one number per step: this is the price
+    of generating them without any coordination between entities (a
+    global counter would make every step depend on the previous one).
 
     The memory records the name of the original rule and the key L1, which
     identifies the step (and its memory) uniquely: the rollback uses it to
@@ -138,7 +140,7 @@ fmod PRODUCE-FWD-SEM is
   ceq #transform-rl-right-term(OPNAME[TERMS], ID, KEY)
     = OPNAME[TERMS'] x ID' x OPNAME[PL] x KEY
     if #declared-in(upModule('SYSTEM, false), OPNAME) /\
-       TERMS' x ID' x PL x KEY := foldl-term(TERMS, (empty x ID + 1 x empty x KEY), h) .
+       TERMS' x ID' x PL x KEY := foldl-term(TERMS, (empty x ID x empty x KEY), h) .
   ceq #transform-rl-right-term(C, ID, KEY) = C x ID x C x KEY
     if #declared-in(upModule('SYSTEM, false), getName(C)) .
   eq #transform-rl-right-term(T, ID, KEY)

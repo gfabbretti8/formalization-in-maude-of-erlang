@@ -11,18 +11,18 @@ module loaded:
     "Pid")]),atom("erlang"): atom("spawn")(atom("checkaddress"),[var("Pid")]),
     atom("erlang"): atom("spawn")(atom("checkitem"),[var("Pid")]),receive atom(
     "true")-> atom("successful"); atom("false")-> atom("failure")end > * key(1
-    1 2 0)
+    1 1 0)
 < pid(1)| case atom("false")of atom("false")-> var("Newn")= var("N")- eint(1),
     receive atom("true")-> atom("asynchand")(var("Newn"),var("Out")); atom(
     "false")-> var("Out")! atom("false")end ; atom("true")-> var("Out")! atom(
-    "true")end > * key(1 1 5 0)
+    "true")end > * key(1 1 3 0)
 history:
-  sys-local key(2 0) -> key(1 2 0) 
-  sys-local key(5 0) -> key(1 5 0) 
-  sys-local key(1 2 0) -> key(1 1 2 0) 
-  sys-local key(1 5 0) -> key(1 1 5 0) 
+  sys-local key(1 0) -> key(1 1 0) 
+  sys-local key(3 0) -> key(1 3 0) 
+  sys-local key(1 1 0) -> key(1 1 1 0) 
+  sys-local key(1 3 0) -> key(1 1 3 0) 
   sys-self key 1 -> key(1 1) 
-  sys-spawn key 0 key(1 1) -> key(2 0) key(4 0) key(5 0) 
+  sys-spawn key 0 key(1 1) -> key(1 0) key(2 0) key(3 0) 
 
 rolled back 6 steps:
 < pid(0)| var("Pid")= atom("erlang"): atom("spawn")(atom("asynchand"),[eint(2)|
@@ -32,115 +32,115 @@ rolled back 6 steps:
     receive atom("true")-> atom("successful"); atom("false")-> atom(
     "failure")end > * key 1
 
-< pid(0)| atom("failure")> * key(1 1 2 1 1 1 2 1 1 1 1 5 4 0)
-< pid(1)| atom("false")> * key(1 3 1 1 1 2 1 1 1 1 5 4 0)
-< pid(2)| atom("false")> * key(1 3 1 1 1 1 5 4 0)
-< pid(3)| atom("true")> * key(3 1 5 4 4 0)
-< pid(4)| atom("true")> * key(3 1 5 4 4 4 0)
-< message from pid(4)to pid(1): atom("true")> * key(2 1 5 4 4 4 0)
+< pid(0)| atom("failure")> * key(1 1 1 1 1 1 1 1 1 1 1 3 2 0)
+< pid(1)| atom("false")> * key(1 2 1 1 1 1 1 1 1 1 3 2 0)
+< pid(2)| atom("false")> * key(1 2 1 1 1 1 3 2 0)
+< pid(3)| atom("true")> * key(2 1 3 2 2 0)
+< pid(4)| atom("true")> * key(2 1 3 2 2 2 0)
+< message from pid(4)to pid(1): atom("true")> * key(1 1 3 2 2 2 0)
 history:
-  sys-call key(1 1 1 1 2 1 5 4 4 0) -> key(1 1 1 1 1 2 1 5 4 4 0) 
-  sys-local key(2 0) -> key(1 2 0) 
-  sys-local key(5 0) -> key(1 5 0) 
+  sys-call key(1 1 1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 1 1 3 2 2 0) 
+  sys-local key(1 0) -> key(1 1 0) 
+  sys-local key(3 0) -> key(1 3 0) 
+  sys-local key(1 1 0) -> key(1 1 1 0) 
   sys-local key(1 2 0) -> key(1 1 2 0) 
-  sys-local key(1 5 0) -> key(1 1 5 0) 
-  sys-local key(2 4 0) -> key(1 2 4 0) 
-  sys-local key(5 4 0) -> key(1 5 4 0) 
+  sys-local key(1 3 0) -> key(1 1 3 0) 
+  sys-local key(3 2 0) -> key(1 3 2 0) 
+  sys-local key(1 1 1 0) -> key(1 1 1 1 0) 
   sys-local key(1 1 2 0) -> key(1 1 1 2 0) 
-  sys-local key(1 1 5 0) -> key(1 1 1 5 0) 
-  sys-local key(1 2 4 0) -> key(1 1 2 4 0) 
-  sys-local key(1 5 4 0) -> key(1 1 5 4 0) 
-  sys-local key(2 4 4 0) -> key(1 2 4 4 0) 
-  sys-local key(5 4 4 0) -> key(1 5 4 4 0) 
-  sys-local key(1 1 1 5 0) -> key(1 1 1 1 5 0) 
-  sys-local key(1 1 5 4 0) -> key(1 1 1 5 4 0) 
-  sys-local key(1 2 4 4 0) -> key(1 1 2 4 4 0) 
-  sys-local key(2 4 4 4 0) -> key(1 2 4 4 4 0) 
-  sys-local key(5 4 4 4 0) -> key(1 5 4 4 4 0) 
-  sys-local key(1 1 1 1 5 0) -> key(1 1 1 1 1 5 0) 
-  sys-local key(1 1 1 5 4 0) -> key(1 1 1 1 5 4 0) 
-  sys-local key(1 1 1 1 1 5 0) -> key(1 1 1 1 1 1 5 0) 
-  sys-local key(1 2 1 5 4 4 0) -> key(1 1 2 1 5 4 4 0) 
-  sys-local key(1 1 1 1 1 1 5 0) -> key(1 1 1 1 1 1 1 5 0) 
-  sys-local key(1 1 2 1 5 4 4 0) -> key(1 1 1 2 1 5 4 4 0) 
-  sys-local key(3 1 1 1 1 5 4 0) -> key(1 3 1 1 1 1 5 4 0) 
-  sys-local key(1 1 1 2 1 5 4 4 0) -> key(1 1 1 1 2 1 5 4 4 0) 
-  sys-local key(1 2 1 1 1 1 5 4 0) -> key(1 1 2 1 1 1 1 5 4 0) 
-  sys-local key(1 1 2 1 1 1 1 5 4 0) -> key(1 1 1 2 1 1 1 1 5 4 0) 
-  sys-local key(1 1 1 1 1 2 1 5 4 4 0) -> key(1 1 1 1 1 1 2 1 5 4 4 0) 
-  sys-local key(1 1 1 1 1 1 2 1 5 4 4 0) -> key(1 1 1 1 1 1 1 2 1 5 4 4 0) 
-  sys-local key(3 1 1 1 2 1 1 1 1 5 4 0) -> key(1 3 1 1 1 2 1 1 1 1 5 4 0) 
-  sys-local key(1 1 1 1 1 1 1 2 1 5 4 4 0) -> key(1 1 1 1 1 1 1 1 2 1 5 4 4 0) 
-  sys-local key(1 2 1 1 1 2 1 1 1 1 5 4 0) -> key(1 1 2 1 1 1 2 1 1 1 1 5 4 0) 
-  sys-local key(1 1 1 1 1 1 1 1 2 1 5 4 4 0) -> key(1 1 1 1 1 1 1 1 1 2 1 5 4 4
+  sys-local key(1 1 3 0) -> key(1 1 1 3 0) 
+  sys-local key(1 2 2 0) -> key(1 1 2 2 0) 
+  sys-local key(1 3 2 0) -> key(1 1 3 2 0) 
+  sys-local key(3 2 2 0) -> key(1 3 2 2 0) 
+  sys-local key(1 1 1 3 0) -> key(1 1 1 1 3 0) 
+  sys-local key(1 1 2 2 0) -> key(1 1 1 2 2 0) 
+  sys-local key(1 1 3 2 0) -> key(1 1 1 3 2 0) 
+  sys-local key(1 2 2 2 0) -> key(1 1 2 2 2 0) 
+  sys-local key(3 2 2 2 0) -> key(1 3 2 2 2 0) 
+  sys-local key(1 1 1 1 3 0) -> key(1 1 1 1 1 3 0) 
+  sys-local key(1 1 1 3 2 0) -> key(1 1 1 1 3 2 0) 
+  sys-local key(1 1 1 1 1 3 0) -> key(1 1 1 1 1 1 3 0) 
+  sys-local key(1 1 1 3 2 2 0) -> key(1 1 1 1 3 2 2 0) 
+  sys-local key(1 1 1 1 1 1 3 0) -> key(1 1 1 1 1 1 1 3 0) 
+  sys-local key(1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 3 2 2 0) 
+  sys-local key(2 1 1 1 1 3 2 0) -> key(1 2 1 1 1 1 3 2 0) 
+  sys-local key(1 1 1 1 1 1 3 2 0) -> key(1 1 1 1 1 1 1 3 2 0) 
+  sys-local key(1 1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 1 3 2 2 0) 
+  sys-local key(1 1 1 1 1 1 1 3 2 0) -> key(1 1 1 1 1 1 1 1 3 2 0) 
+  sys-local key(1 1 1 1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 1 1 1 3 2 2 0) 
+  sys-local key(1 1 1 1 1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 1 1 1 1 3 2 2 0) 
+  sys-local key(2 1 1 1 1 1 1 1 1 3 2 0) -> key(1 2 1 1 1 1 1 1 1 1 3 2 0) 
+  sys-local key(1 1 1 1 1 1 1 1 1 1 3 2 0) -> key(1 1 1 1 1 1 1 1 1 1 1 3 2 0) 
+  sys-local key(1 1 1 1 1 1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 1 1 1 1 1 3 2 2 0) 
+  sys-local key(1 1 1 1 1 1 1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 1 1 1 1 1 1 3 2 2
     0) 
-  sys-local key(1 1 1 1 1 1 1 1 1 2 1 5 4 4 0) -> key(1 1 1 1 1 1 1 1 1 1 2 1 5
-    4 4 0) 
-  sys-local key(1 1 1 1 1 1 1 1 1 1 2 1 5 4 4 0) -> key(1 1 1 1 1 1 1 1 1 1 1 2
-    1 5 4 4 0) 
-  sys-local key(1 1 1 1 1 1 1 1 1 1 1 2 1 5 4 4 0) -> key(1 1 1 1 1 1 1 1 1 1 1
-    1 2 1 5 4 4 0) 
-  sys-local key(1 1 1 1 1 1 1 1 1 1 1 1 2 1 5 4 4 0) -> key(1 1 1 1 1 1 1 1 1 1
-    1 1 1 2 1 5 4 4 0) 
-  sys-local key(1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 5 4 4 0) -> key(1 1 1 1 1 1 1 1 1
-    1 1 1 1 1 2 1 5 4 4 0) 
-  sys-receive key(2 1 5 4 4 0) key(1 1 1 1 1 1 1 5 0) -> key(1 2 1 5 4 4 0) 
-  sys-receive key(2 1 1 1 1 5 4 0) key(1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 5 4 4 0)
-    -> key(1 2 1 1 1 1 5 4 0) 
-  sys-receive key(2 1 1 1 2 1 1 1 1 5 4 0) key(1 2 4 4 4 0) -> key(1 2 1 1 1 2
-    1 1 1 1 5 4 0) 
+  sys-local key(1 1 1 1 1 1 1 1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 1 1 1 1 1 1 1 3
+    2 2 0) 
+  sys-local key(1 1 1 1 1 1 1 1 1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 1 1 1 1 1 1 1
+    1 3 2 2 0) 
+  sys-local key(1 1 1 1 1 1 1 1 1 1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 1 1 1 1 1 1
+    1 1 1 3 2 2 0) 
+  sys-local key(1 1 1 1 1 1 1 1 1 1 1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 1 1 1 1 1
+    1 1 1 1 1 3 2 2 0) 
+  sys-local key(1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 3 2 2 0) -> key(1 1 1 1 1 1 1 1 1
+    1 1 1 1 1 1 1 3 2 2 0) 
+  sys-receive key(1 1 3 2 2 0) key(1 1 1 1 1 1 1 3 0) -> key(1 1 1 3 2 2 0) 
+  sys-receive key(1 1 1 1 1 3 2 0) key(1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 3 2 2 0)
+    -> key(1 1 1 1 1 1 3 2 0) 
+  sys-receive key(1 1 1 1 1 1 1 1 1 3 2 0) key(1 1 2 2 2 0) -> key(1 1 1 1 1 1
+    1 1 1 1 3 2 0) 
   sys-self key 1 -> key(1 1) 
-  sys-send key(1 5 4 4 0) -> key(2 1 5 4 4 0) key(3 1 5 4 4 0) 
-  sys-send key(1 5 4 4 4 0) -> key(2 1 5 4 4 4 0) key(3 1 5 4 4 4 0) 
-  sys-send key(1 1 1 1 5 4 0) -> key(2 1 1 1 1 5 4 0) key(3 1 1 1 1 5 4 0) 
-  sys-send key(1 1 1 2 1 1 1 1 5 4 0) -> key(2 1 1 1 2 1 1 1 1 5 4 0) key(3 1 1
-    1 2 1 1 1 1 5 4 0) 
-  sys-spawn key 0 key(1 1) -> key(2 0) key(4 0) key(5 0) 
-  sys-spawn key(4 0) key(1 1 1 2 0) -> key(2 4 0) key(4 4 0) key(5 4 0) 
-  sys-spawn key(4 4 0) key(1 1 2 4 0) -> key(2 4 4 0) key(4 4 4 0) key(5 4 4 0)
+  sys-send key(1 3 2 2 0) -> key(1 1 3 2 2 0) key(2 1 3 2 2 0) 
+  sys-send key(1 3 2 2 2 0) -> key(1 1 3 2 2 2 0) key(2 1 3 2 2 2 0) 
+  sys-send key(1 1 1 1 3 2 0) -> key(1 1 1 1 1 3 2 0) key(2 1 1 1 1 3 2 0) 
+  sys-send key(1 1 1 1 1 1 1 1 3 2 0) -> key(1 1 1 1 1 1 1 1 1 3 2 0) key(2 1 1
+    1 1 1 1 1 1 3 2 0) 
+  sys-spawn key 0 key(1 1) -> key(1 0) key(2 0) key(3 0) 
+  sys-spawn key(2 0) key(1 1 1 1 0) -> key(1 2 0) key(2 2 0) key(3 2 0) 
+  sys-spawn key(2 2 0) key(1 1 1 2 0) -> key(1 2 2 0) key(2 2 2 0) key(3 2 2 0)
     
-  sys-spawn key(4 4 4 0) key(1 1 2 4 4 0) -> key(2 4 4 4 0) key(4 4 4 4 0) key(
-    5 4 4 4 0) 
+  sys-spawn key(2 2 2 0) key(1 1 1 2 2 0) -> key(1 2 2 2 0) key(2 2 2 2 0) key(
+    3 2 2 2 0) 
 
 rolled back 28 steps:
 < pid(0)| receive atom("true")-> atom("successful"); atom("false")-> atom(
-    "failure")end > * key(1 2 4 4 4 0)
+    "failure")end > * key(1 1 2 2 2 0)
 < pid(1)| case var("N")< eint(0)of atom("false")-> var("Newn")= var("N")- eint(
     1),receive atom("true")-> atom("asynchand")(var("Newn"),var("Out")); atom(
     "false")-> var("Out")! atom("false")end ; atom("true")-> var("Out")! atom(
-    "true")end > * key(5 0)
-< pid(2)| atom("false")> * key(1 3 1 1 1 1 5 4 0)
-< pid(3)| atom("true")> * key(3 1 5 4 4 0)
-< pid(4)| atom("true")> * key(3 1 5 4 4 4 0)
-< message from pid(2)to pid(1): atom("false")> * key(2 1 1 1 1 5 4 0)
-< message from pid(3)to pid(1): atom("true")> * key(2 1 5 4 4 0)
-< message from pid(4)to pid(1): atom("true")> * key(2 1 5 4 4 4 0)
+    "true")end > * key(3 0)
+< pid(2)| atom("false")> * key(1 2 1 1 1 1 3 2 0)
+< pid(3)| atom("true")> * key(2 1 3 2 2 0)
+< pid(4)| atom("true")> * key(2 1 3 2 2 2 0)
+< message from pid(2)to pid(1): atom("false")> * key(1 1 1 1 1 3 2 0)
+< message from pid(3)to pid(1): atom("true")> * key(1 1 3 2 2 0)
+< message from pid(4)to pid(1): atom("true")> * key(1 1 3 2 2 2 0)
 history:
-  sys-local key(2 0) -> key(1 2 0) 
+  sys-local key(1 0) -> key(1 1 0) 
+  sys-local key(1 1 0) -> key(1 1 1 0) 
   sys-local key(1 2 0) -> key(1 1 2 0) 
-  sys-local key(2 4 0) -> key(1 2 4 0) 
-  sys-local key(5 4 0) -> key(1 5 4 0) 
+  sys-local key(3 2 0) -> key(1 3 2 0) 
+  sys-local key(1 1 1 0) -> key(1 1 1 1 0) 
   sys-local key(1 1 2 0) -> key(1 1 1 2 0) 
-  sys-local key(1 2 4 0) -> key(1 1 2 4 0) 
-  sys-local key(1 5 4 0) -> key(1 1 5 4 0) 
-  sys-local key(2 4 4 0) -> key(1 2 4 4 0) 
-  sys-local key(5 4 4 0) -> key(1 5 4 4 0) 
-  sys-local key(1 1 5 4 0) -> key(1 1 1 5 4 0) 
-  sys-local key(1 2 4 4 0) -> key(1 1 2 4 4 0) 
-  sys-local key(2 4 4 4 0) -> key(1 2 4 4 4 0) 
-  sys-local key(5 4 4 4 0) -> key(1 5 4 4 4 0) 
-  sys-local key(1 1 1 5 4 0) -> key(1 1 1 1 5 4 0) 
-  sys-local key(3 1 1 1 1 5 4 0) -> key(1 3 1 1 1 1 5 4 0) 
+  sys-local key(1 2 2 0) -> key(1 1 2 2 0) 
+  sys-local key(1 3 2 0) -> key(1 1 3 2 0) 
+  sys-local key(3 2 2 0) -> key(1 3 2 2 0) 
+  sys-local key(1 1 2 2 0) -> key(1 1 1 2 2 0) 
+  sys-local key(1 1 3 2 0) -> key(1 1 1 3 2 0) 
+  sys-local key(1 2 2 2 0) -> key(1 1 2 2 2 0) 
+  sys-local key(3 2 2 2 0) -> key(1 3 2 2 2 0) 
+  sys-local key(1 1 1 3 2 0) -> key(1 1 1 1 3 2 0) 
+  sys-local key(2 1 1 1 1 3 2 0) -> key(1 2 1 1 1 1 3 2 0) 
   sys-self key 1 -> key(1 1) 
-  sys-send key(1 5 4 4 0) -> key(2 1 5 4 4 0) key(3 1 5 4 4 0) 
-  sys-send key(1 5 4 4 4 0) -> key(2 1 5 4 4 4 0) key(3 1 5 4 4 4 0) 
-  sys-send key(1 1 1 1 5 4 0) -> key(2 1 1 1 1 5 4 0) key(3 1 1 1 1 5 4 0) 
-  sys-spawn key 0 key(1 1) -> key(2 0) key(4 0) key(5 0) 
-  sys-spawn key(4 0) key(1 1 1 2 0) -> key(2 4 0) key(4 4 0) key(5 4 0) 
-  sys-spawn key(4 4 0) key(1 1 2 4 0) -> key(2 4 4 0) key(4 4 4 0) key(5 4 4 0)
+  sys-send key(1 3 2 2 0) -> key(1 1 3 2 2 0) key(2 1 3 2 2 0) 
+  sys-send key(1 3 2 2 2 0) -> key(1 1 3 2 2 2 0) key(2 1 3 2 2 2 0) 
+  sys-send key(1 1 1 1 3 2 0) -> key(1 1 1 1 1 3 2 0) key(2 1 1 1 1 3 2 0) 
+  sys-spawn key 0 key(1 1) -> key(1 0) key(2 0) key(3 0) 
+  sys-spawn key(2 0) key(1 1 1 1 0) -> key(1 2 0) key(2 2 0) key(3 2 0) 
+  sys-spawn key(2 2 0) key(1 1 1 2 0) -> key(1 2 2 0) key(2 2 2 0) key(3 2 2 0)
     
-  sys-spawn key(4 4 4 0) key(1 1 2 4 4 0) -> key(2 4 4 4 0) key(4 4 4 4 0) key(
-    5 4 4 4 0) 
+  sys-spawn key(2 2 2 0) key(1 1 1 2 2 0) -> key(1 2 2 2 0) key(2 2 2 2 0) key(
+    3 2 2 2 0) 
 
 rolled back 22 steps:
 < pid(0)| var("Pid")= atom("erlang"): atom("spawn")(atom("asynchand"),[eint(2)|

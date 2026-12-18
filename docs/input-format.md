@@ -129,9 +129,11 @@ crl [fwd] : E1 * key L || E2 * key L' || ... || En * key L''...
 
 and the backward rule that rewrites the right-hand side to the
 left-hand side, without condition.  New keys are obtained by prefixing the
-key of the first consumed entity with the position of the produced entity
-in the right-hand side: since every key is consumed at most once, keys
-stay unique.  The pair `'name x L` identifies a step uniquely; the rollback
+key of the first consumed entity with the index (1, 2, ..., m from left to
+right) of the produced entity in the right-hand side: since every key is
+consumed at most once, keys stay unique.  Keys grow by one number per
+step; that is the price of generating them locally, without a shared
+counter, which would make every step causally depend on the previous one.  The pair `'name x L` identifies a step uniquely; the rollback
 uses `L` to select the memory to undo.
 
 

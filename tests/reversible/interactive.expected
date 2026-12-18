@@ -5,26 +5,26 @@ module loaded:
     "arrivederci")> * key 1
 
 < pid(0)| var("R")= eint(1),atom("erlang"): atom("spawn")(atom("anothersend"),[
-    var("R")]),var("R")! atom("arrivederci")> * key(2 0)
+    var("R")]),var("R")! atom("arrivederci")> * key(1 0)
 < pid(1)| receive atom("qualcosa")-> atom("no"); atom("ciao")-> atom("ciao");
-    atom("arrivederci")-> atom("tuttobene")end > * key(5 0)
+    atom("arrivederci")-> atom("tuttobene")end > * key(3 0)
 history:
-  sys-spawn key 0 key 1 -> key(2 0) key(4 0) key(5 0) 
+  sys-spawn key 0 key 1 -> key(1 0) key(2 0) key(3 0) 
 
 < pid(0)| eint(1),atom("erlang"): atom("spawn")(atom("anothersend"),[var(
-    "R")]),var("R")! atom("arrivederci")> * key(1 2 0)
+    "R")]),var("R")! atom("arrivederci")> * key(1 1 0)
 < pid(1)| receive atom("qualcosa")-> atom("no"); atom("ciao")-> atom("ciao");
-    atom("arrivederci")-> atom("tuttobene")end > * key(5 0)
+    atom("arrivederci")-> atom("tuttobene")end > * key(3 0)
 history:
-  sys-local key(2 0) -> key(1 2 0) 
-  sys-spawn key 0 key 1 -> key(2 0) key(4 0) key(5 0) 
+  sys-local key(1 0) -> key(1 1 0) 
+  sys-spawn key 0 key 1 -> key(1 0) key(2 0) key(3 0) 
 
 < pid(0)| var("R")= eint(1),atom("erlang"): atom("spawn")(atom("anothersend"),[
-    var("R")]),var("R")! atom("arrivederci")> * key(2 0)
+    var("R")]),var("R")! atom("arrivederci")> * key(1 0)
 < pid(1)| receive atom("qualcosa")-> atom("no"); atom("ciao")-> atom("ciao");
-    atom("arrivederci")-> atom("tuttobene")end > * key(5 0)
+    atom("arrivederci")-> atom("tuttobene")end > * key(3 0)
 history:
-  sys-spawn key 0 key 1 -> key(2 0) key(4 0) key(5 0) 
+  sys-spawn key 0 key 1 -> key(1 0) key(2 0) key(3 0) 
 
 < pid(0)| var("R")= atom("erlang"): atom("spawn")(atom("testreceive"),[]),atom(
     "erlang"): atom("spawn")(atom("anothersend"),[var("R")]),var("R")! atom(
