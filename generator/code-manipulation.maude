@@ -1,15 +1,20 @@
 ***(
     CODE-MANIPULATION.MAUDE
 
-    #transform-mod(M, Q) dispatches the transformations of the generator:
+    Entry points of the generator, on meta-modules:
 
-      #transform-mod(SYSTEM, _)          the reversible syntax
-      #transform-mod(TRANSITIONS, 'FWD)  the forward reversible rules
-      #transform-mod(FWDTRANSITIONS, 'BWD) the backward reversible rules
+      #reversible-system   module SYSTEM extended with keys and memories
+      #fwd-transitions     module FWDTRANSITIONS: the forward rules
+                           (computed from TRANSITIONS)
+      #bwd-transitions     module BWDTRANSITIONS: the backward rules
+                           (computed from the forward ones)
 
-    It is made available to Full Maude as the module expression
-    CODE-MANIPULATION[M, Q] in code-manipulation-mod-expr.maude, so that
-    the resulting module can be printed with  (show module ... .)
+    Each of them reads the input modules from the database with upModule.
+    #fwd-transitions must be evaluated when the database contains the
+    reversible SYSTEM (generated-system.maude), so that the generated rules
+    can be printed with the operators for keys and memories.
+
+    generate.sh prints the result with #print-module and STD-STREAM.
 ***)
 
 fmod CODE-MANIPULATION is
@@ -19,6 +24,7 @@ fmod CODE-MANIPULATION is
   protecting PRODUCE-BWD-SEM .
 
   var H : Header .
+  var Q : Qid .
   var IL : ImportList .
   var SS : SortSet .
   var SSDS : SubsortDeclSet .
@@ -26,13 +32,27 @@ fmod CODE-MANIPULATION is
   var MAS : MembAxSet .
   var EQS : EquationSet .
   var RLS : RuleSet .
-  var Q : Qid .
 
-  op #transform-mod : Module Qid -> Module .
-  eq #transform-mod(mod 'SYSTEM is IL sorts SS . SSDS OPDS MAS EQS RLS endm, Q)
-    = #transform-syntax-mod(mod 'SYSTEM is IL sorts SS . SSDS OPDS MAS EQS RLS endm) .
-  eq #transform-mod(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm, ''FWD.Qid)
-    = #produce-fwd-sem(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm) .
-  eq #transform-mod(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm, ''BWD.Qid)
-    = #produce-bwd-sem(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm) .
+  op #rename : Module Qid -> Module .
+  eq #rename(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm, Q)
+    = mod Q is IL sorts SS . SSDS OPDS MAS EQS RLS endm .
+
+  ops #reversible-system #fwd-transitions #bwd-transitions : -> Module .
+  eq #reversible-system = #transform-syntax-mod(upModule('SYSTEM, false)) .
+  eq #fwd-transitions
+    = #rename(#produce-fwd-sem(upModule('TRANSITIONS, false)), 'FWDTRANSITIONS) .
+  eq #bwd-transitions = #rename(#produce-bwd-sem(#fwd-transitions), 'BWDTRANSITIONS) .
 endfm
+
+mod GENERATOR-OUTPUT is
+  including STD-STREAM .
+  protecting CODE-MANIPULATION .
+  protecting PRINT-MODULE .
+
+  op generator : -> Oid [ctor] .
+
+  *** writes the text of the modules between two marker lines
+  op #emit : String -> Configuration .
+  eq #emit(S:String)
+    = <> write(stdout, generator, "@@@ BEGIN\n" + S:String + "@@@ END\n") .
+endm

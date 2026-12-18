@@ -14,31 +14,33 @@ mod FWDTRANSITIONS is
   protecting SEM_COREBIB .
   protecting HELP-SYNTAX .
   protecting SEM_EQUATIONS .
-  crl < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList
-    => < P:Pid | exp: #crashed,ASET:AttributeSet,env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-crash x L:NatList ; < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
-    if < crashed,ENV':EnvStack,EXSEQ':NeExpSeq > := < req-gen,ENV:EnvStack,EXSEQ:NeExpSeq > [label fwd] .
-  crl < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList
-    => < P:Pid | exp: EXSEQ':NeExpSeq,ASET:AttributeSet,env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-local x L:NatList ; < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
-    if < tau,ENV':EnvStack,EXSEQ':NeExpSeq > := < req-gen,ENV:EnvStack,EXSEQ:NeExpSeq > [label fwd] .
-  crl < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList
-    => < P:Pid | exp: EXSEQ':NeExpSeq,ASET:AttributeSet,env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-self x L:NatList ; < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
-    if < tau,ENV':EnvStack,EXSEQ':NeExpSeq > := < self(P:Pid),ENV:EnvStack,EXSEQ:NeExpSeq > [label fwd] .
-  crl < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList
-    => (< sender: P:Pid,receiver: DEST:Pid,payload: GVALUE:GroundValues > * key(2 L:NatList) || < P:Pid | exp: EXSEQ':NeExpSeq,ASET:AttributeSet,env-stack: ENV':EnvStack > * key(3 L:NatList)) || ['sys-send x L:NatList ; < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList ; @: key(2 L:NatList) || @: key(3 L:NatList)]
-    if < DEST:Pid ! GVALUE:GroundValues,ENV':EnvStack,EXSEQ':NeExpSeq > := < req-gen,ENV:EnvStack,EXSEQ:NeExpSeq > [label fwd] .
-  crl < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack,mod-env: ME:ModEnv > * key L:NatList
-    => < P:Pid | exp: EXSEQ':NeExpSeq,env-stack: ENV':EnvStack,ASET:AttributeSet,mod-env: ME:ModEnv > * key(1 L:NatList) || ['sys-call x L:NatList ; < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack,mod-env: ME:ModEnv > * key L:NatList ; @: key(1 L:NatList)]
-    if < tau,ENV':EnvStack,EXSEQ':NeExpSeq > := < funcall(ME:ModEnv),ENV:EnvStack,EXSEQ:NeExpSeq > [label fwd] .
-  crl < sender: SENDER:Pid,receiver: P:Pid,payload: GVALUE:GroundValues > * key L:NatList || < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L':NatList
-    => < P:Pid | exp: EXSEQ':NeExpSeq,ASET:AttributeSet,env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-receive x L:NatList ; < sender: SENDER:Pid,receiver: P:Pid,payload: GVALUE:GroundValues > * key L:NatList || < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L':NatList ; @: key(1 L:NatList)]
-    if < received,ENV':EnvStack,EXSEQ':NeExpSeq > := < req-receive(GVALUE:GroundValues),ENV:EnvStack,EXSEQ:NeExpSeq > [label fwd] .
-  crl pidGen(INT:Int)* key L:NatList || < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack,mod-env: ME:ModEnv > * key L':NatList
-    => (< P:Pid | exp: EXSEQ':NeExpSeq,env-stack: ENV':EnvStack,ASET:AttributeSet,mod-env: ME:ModEnv > * key(2 L:NatList) || pidGen(INT':Int)* key(4 L:NatList) || < pid(INT':Int)| exp: EXSEQ'':NeExpSeq,env-stack: ENV'':EnvStack,mod-env: ME:ModEnv > * key(5 L:NatList)) || ['sys-spawn x L:NatList ; pidGen(INT:Int)* key L:NatList || < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack,mod-env: ME:ModEnv > * key L':NatList ; @: key(2 L:NatList) || @: key(4 L:NatList) || @: key(5 L:NatList)]
-    if INT':Int := INT:Int + 1 /\ < spawn(FUNNAME:FunName,ARGS:GroundValues),ENV':EnvStack,EXSEQ':NeExpSeq > := < req-spawn(pid(INT':Int)),ENV:EnvStack,EXSEQ:NeExpSeq > /\ EXSEQ'':NeExpSeq := #get-function(FUNNAME:FunName,ME:ModEnv)/\ ENV'':EnvStack := #init-env(#get-formal-args(FUNNAME:FunName,ME:ModEnv),#flatten-list(ARGS:GroundValues)) [label fwd] .
+  crl < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList
+    => < P:Pid | exp: #crashed, ASET:AttributeSet, env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-crash x L:NatList ; < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
+    if < crashed, ENV':EnvStack, EXSEQ':NeExpSeq > := < req-gen, ENV:EnvStack, EXSEQ:NeExpSeq > [label fwd] .
+  crl < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList
+    => < P:Pid | exp: EXSEQ':NeExpSeq, ASET:AttributeSet, env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-local x L:NatList ; < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
+    if < tau, ENV':EnvStack, EXSEQ':NeExpSeq > := < req-gen, ENV:EnvStack, EXSEQ:NeExpSeq > [label fwd] .
+  crl < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList
+    => < P:Pid | exp: EXSEQ':NeExpSeq, ASET:AttributeSet, env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-self x L:NatList ; < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
+    if < tau, ENV':EnvStack, EXSEQ':NeExpSeq > := < self(P:Pid), ENV:EnvStack, EXSEQ:NeExpSeq > [label fwd] .
+  crl < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList
+    => (< sender: P:Pid, receiver: DEST:Pid, payload: GVALUE:GroundValues > * key(2 L:NatList) || < P:Pid | exp: EXSEQ':NeExpSeq, ASET:AttributeSet, env-stack: ENV':EnvStack > * key(3 L:NatList)) || ['sys-send x L:NatList ; < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList ; @: key(2 L:NatList) || @: key(3 L:NatList)]
+    if < DEST:Pid ! GVALUE:GroundValues, ENV':EnvStack, EXSEQ':NeExpSeq > := < req-gen, ENV:EnvStack, EXSEQ:NeExpSeq > [label fwd] .
+  crl < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack, mod-env: ME:ModEnv > * key L:NatList
+    => < P:Pid | exp: EXSEQ':NeExpSeq, env-stack: ENV':EnvStack, ASET:AttributeSet, mod-env: ME:ModEnv > * key(1 L:NatList) || ['sys-call x L:NatList ; < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack, mod-env: ME:ModEnv > * key L:NatList ; @: key(1 L:NatList)]
+    if < tau, ENV':EnvStack, EXSEQ':NeExpSeq > := < funcall(ME:ModEnv), ENV:EnvStack, EXSEQ:NeExpSeq > [label fwd] .
+  crl < sender: SENDER:Pid, receiver: P:Pid, payload: GVALUE:GroundValues > * key L:NatList || < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L':NatList
+    => < P:Pid | exp: EXSEQ':NeExpSeq, ASET:AttributeSet, env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-receive x L:NatList ; < sender: SENDER:Pid, receiver: P:Pid, payload: GVALUE:GroundValues > * key L:NatList || < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L':NatList ; @: key(1 L:NatList)]
+    if < received, ENV':EnvStack, EXSEQ':NeExpSeq > := < req-receive(GVALUE:GroundValues), ENV:EnvStack, EXSEQ:NeExpSeq > [label fwd] .
+  crl pidGen(INT:Int) * key L:NatList || < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack, mod-env: ME:ModEnv > * key L':NatList
+    => (< P:Pid | exp: EXSEQ':NeExpSeq, env-stack: ENV':EnvStack, ASET:AttributeSet, mod-env: ME:ModEnv > * key(2 L:NatList) || pidGen(INT':Int) * key(4 L:NatList) || < pid(INT':Int) | exp: EXSEQ'':NeExpSeq, env-stack: ENV'':EnvStack, mod-env: ME:ModEnv > * key(5 L:NatList)) || ['sys-spawn x L:NatList ; pidGen(INT:Int) * key L:NatList || < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack, mod-env: ME:ModEnv > * key L':NatList ; @: key(2 L:NatList) || @: key(4 L:NatList) || @: key(5 L:NatList)]
+    if INT':Int := INT:Int + 1
+       /\ < spawn(FUNNAME:FunName, ARGS:GroundValues), ENV':EnvStack, EXSEQ':NeExpSeq > := < req-spawn(pid(INT':Int)), ENV:EnvStack, EXSEQ:NeExpSeq >
+       /\ EXSEQ'':NeExpSeq := #get-function(FUNNAME:FunName, ME:ModEnv)
+       /\ ENV'':EnvStack := #init-env(#get-formal-args(FUNNAME:FunName, ME:ModEnv), #flatten-list(ARGS:GroundValues)) [label fwd] .
 endm
 
 mod BWDTRANSITIONS is
-  including BOOL .
   protecting SEM_ENTITY_WITH_KEY .
   including BOOL .
   protecting SYNTAX .
@@ -50,18 +52,18 @@ mod BWDTRANSITIONS is
   protecting SEM_COREBIB .
   protecting HELP-SYNTAX .
   protecting SEM_EQUATIONS .
-  rl < P:Pid | exp: #crashed,ASET:AttributeSet,env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-crash x L:NatList ; < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
-    => < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList [label bwd] .
-  rl < P:Pid | exp: EXSEQ':NeExpSeq,ASET:AttributeSet,env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-local x L:NatList ; < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
-    => < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList [label bwd] .
-  rl < P:Pid | exp: EXSEQ':NeExpSeq,ASET:AttributeSet,env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-receive x L:NatList ; < sender: SENDER:Pid,receiver: P:Pid,payload: GVALUE:GroundValues > * key L:NatList || < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L':NatList ; @: key(1 L:NatList)]
-    => < sender: SENDER:Pid,receiver: P:Pid,payload: GVALUE:GroundValues > * key L:NatList || < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L':NatList [label bwd] .
-  rl < P:Pid | exp: EXSEQ':NeExpSeq,ASET:AttributeSet,env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-self x L:NatList ; < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
-    => < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList [label bwd] .
-  rl < P:Pid | exp: EXSEQ':NeExpSeq,env-stack: ENV':EnvStack,ASET:AttributeSet,mod-env: ME:ModEnv > * key(1 L:NatList) || ['sys-call x L:NatList ; < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack,mod-env: ME:ModEnv > * key L:NatList ; @: key(1 L:NatList)]
-    => < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack,mod-env: ME:ModEnv > * key L:NatList [label bwd] .
-  rl (< sender: P:Pid,receiver: DEST:Pid,payload: GVALUE:GroundValues > * key(2 L:NatList) || < P:Pid | exp: EXSEQ':NeExpSeq,ASET:AttributeSet,env-stack: ENV':EnvStack > * key(3 L:NatList)) || ['sys-send x L:NatList ; < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList ; @: key(2 L:NatList) || @: key(3 L:NatList)]
-    => < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack > * key L:NatList [label bwd] .
-  rl (< P:Pid | exp: EXSEQ':NeExpSeq,env-stack: ENV':EnvStack,ASET:AttributeSet,mod-env: ME:ModEnv > * key(2 L:NatList) || pidGen(INT':Int)* key(4 L:NatList) || < pid(INT':Int)| exp: EXSEQ'':NeExpSeq,env-stack: ENV'':EnvStack,mod-env: ME:ModEnv > * key(5 L:NatList)) || ['sys-spawn x L:NatList ; pidGen(INT:Int)* key L:NatList || < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack,mod-env: ME:ModEnv > * key L':NatList ; @: key(2 L:NatList) || @: key(4 L:NatList) || @: key(5 L:NatList)]
-    => pidGen(INT:Int)* key L:NatList || < P:Pid | ASET:AttributeSet,exp: EXSEQ:NeExpSeq,env-stack: ENV:EnvStack,mod-env: ME:ModEnv > * key L':NatList [label bwd] .
+  rl < P:Pid | exp: #crashed, ASET:AttributeSet, env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-crash x L:NatList ; < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
+    => < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList [label bwd] .
+  rl < P:Pid | exp: EXSEQ':NeExpSeq, ASET:AttributeSet, env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-local x L:NatList ; < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
+    => < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList [label bwd] .
+  rl < P:Pid | exp: EXSEQ':NeExpSeq, ASET:AttributeSet, env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-receive x L:NatList ; < sender: SENDER:Pid, receiver: P:Pid, payload: GVALUE:GroundValues > * key L:NatList || < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L':NatList ; @: key(1 L:NatList)]
+    => < sender: SENDER:Pid, receiver: P:Pid, payload: GVALUE:GroundValues > * key L:NatList || < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L':NatList [label bwd] .
+  rl < P:Pid | exp: EXSEQ':NeExpSeq, ASET:AttributeSet, env-stack: ENV':EnvStack > * key(1 L:NatList) || ['sys-self x L:NatList ; < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList ; @: key(1 L:NatList)]
+    => < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList [label bwd] .
+  rl < P:Pid | exp: EXSEQ':NeExpSeq, env-stack: ENV':EnvStack, ASET:AttributeSet, mod-env: ME:ModEnv > * key(1 L:NatList) || ['sys-call x L:NatList ; < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack, mod-env: ME:ModEnv > * key L:NatList ; @: key(1 L:NatList)]
+    => < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack, mod-env: ME:ModEnv > * key L:NatList [label bwd] .
+  rl (< sender: P:Pid, receiver: DEST:Pid, payload: GVALUE:GroundValues > * key(2 L:NatList) || < P:Pid | exp: EXSEQ':NeExpSeq, ASET:AttributeSet, env-stack: ENV':EnvStack > * key(3 L:NatList)) || ['sys-send x L:NatList ; < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList ; @: key(2 L:NatList) || @: key(3 L:NatList)]
+    => < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack > * key L:NatList [label bwd] .
+  rl (< P:Pid | exp: EXSEQ':NeExpSeq, env-stack: ENV':EnvStack, ASET:AttributeSet, mod-env: ME:ModEnv > * key(2 L:NatList) || pidGen(INT':Int) * key(4 L:NatList) || < pid(INT':Int) | exp: EXSEQ'':NeExpSeq, env-stack: ENV'':EnvStack, mod-env: ME:ModEnv > * key(5 L:NatList)) || ['sys-spawn x L:NatList ; pidGen(INT:Int) * key L:NatList || < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack, mod-env: ME:ModEnv > * key L':NatList ; @: key(2 L:NatList) || @: key(4 L:NatList) || @: key(5 L:NatList)]
+    => pidGen(INT:Int) * key L:NatList || < P:Pid | ASET:AttributeSet, exp: EXSEQ:NeExpSeq, env-stack: ENV:EnvStack, mod-env: ME:ModEnv > * key L':NatList [label bwd] .
 endm
